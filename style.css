@@ -1,0 +1,3727 @@
+/*
+ * SillyCode v0.9.0 — borderless VS Code shell.
+ * Every rule is scoped to body.sillycode-theme, added only while the
+ * extension is active. The shell keeps VS Code blue / warm paper (Light+)
+ * and VS Code dark (Dark+); native SillyTavern drawers and popups in Light+
+ * use the weBlog white / light-gray surface pair. Switching only flips
+ * body[data-sillycode-theme], so no chat DOM is rebuilt.
+ */
+
+/* ------------------------------------------------------------------ */
+/* Shared metrics, typography, palettes                              */
+/* ------------------------------------------------------------------ */
+
+/*
+ * SillyTavern promotes <html> to a compositing layer. Without an explicit
+ * root height its padding box is zero high, and every fixed-position surface
+ * (title bar, status bar, drawers) would resolve against that zero height.
+ */
+html.sillycode-theme-root {
+    height: 100%;
+}
+
+body.sillycode-theme {
+    --sillycode-titlebar-h: 42px;
+    --sillycode-status-h: 26px;
+    --sillycode-tabs-h: 36px;
+    --sillycode-crumb-h: 24px;
+    --sillycode-explorer-w: 274px;
+    --sillycode-activity-w: 48px;
+    --sillycode-minimap-w: 16px;
+    --sillycode-safe-bottom: env(safe-area-inset-bottom, 0px);
+
+    --sillycode-mono: "Cascadia Code", "Cascadia Mono", "JetBrains Mono", "SFMono-Regular", Menlo, Consolas, "Roboto Mono", "Noto Sans Mono", "Microsoft YaHei UI", monospace;
+    --sillycode-ui: "Segoe UI", "Microsoft YaHei UI", "PingFang SC", "Noto Sans CJK SC", sans-serif;
+
+    --topBarBlockSize: var(--sillycode-titlebar-h);
+    --topBarIconSize: 15px;
+    --bottomFormBlockSize: 32px;
+    --bottomFormIconSize: 18px;
+    --bottomFormBlockPadding: 7px;
+    --shadowWidth: 0;
+    --blurStrength: 0;
+    --mes-right-spacing: 26px;
+
+    color-scheme: light;
+    background: var(--sillycode-bg) !important;
+}
+
+@media screen and (min-width: 769px) {
+    body.sillycode-theme {
+        --sillycode-titlebar-h: 36px;
+        --sillycode-status-h: 24px;
+        --sillycode-tabs-h: 36px;
+        --sillycode-crumb-h: 24px;
+        --sillycode-minimap-w: 90px;
+        --bottomFormBlockSize: 34px;
+    }
+}
+
+body.sillycode-theme [hidden] {
+    display: none !important;
+}
+
+body.sillycode-theme #bg1,
+body.sillycode-theme #bg_custom {
+    display: none !important;
+}
+
+body.sillycode-theme #top-bar {
+    display: none !important;
+}
+
+/*
+ * No scrollbar tracks, thumbs or reserved gutters anywhere. Wheel, touch,
+ * keyboard and the minimap still scroll normally.
+ */
+html.sillycode-theme-root,
+html.sillycode-theme-root body,
+body.sillycode-theme *,
+body.sillycode-theme *::before,
+body.sillycode-theme *::after {
+    scrollbar-width: none !important;
+    -ms-overflow-style: none !important;
+}
+
+html.sillycode-theme-root ::-webkit-scrollbar,
+body.sillycode-theme ::-webkit-scrollbar {
+    display: none !important;
+    width: 0 !important;
+    height: 0 !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* Title bar (the native top-icon holder becomes our title bar)       */
+/* ------------------------------------------------------------------ */
+
+body.sillycode-theme #top-settings-holder {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    width: 100vw;
+    height: var(--sillycode-titlebar-h);
+    display: block;
+    margin: 0;
+    padding: 0;
+    z-index: 3005;
+    background: var(--sillycode-title);
+    border-bottom: 1px solid var(--sillycode-border);
+    box-shadow: none;
+}
+
+body.sillycode-theme #top-settings-holder > .drawer {
+    display: block;
+    position: static;
+    width: 0;
+    height: 0;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+}
+
+body.sillycode-theme #top-settings-holder > .drawer > .drawer-toggle {
+    display: none !important;
+}
+
+body.sillycode-theme .sillycode-titlebar {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    height: 100%;
+    padding: 0 6px 0 8px;
+    overflow: hidden;
+    background: var(--sillycode-title);
+    color: var(--sillycode-text);
+    font-family: var(--sillycode-ui);
+    line-height: 1;
+}
+
+body.sillycode-theme .sillycode-tb-left {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+    flex: 0 0 auto;
+}
+
+body.sillycode-theme .sillycode-logo-button,
+body.sillycode-theme .sillycode-tb-action,
+body.sillycode-theme .sillycode-layout-button {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--sillycode-icon);
+    font-size: 15px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+body.sillycode-theme .sillycode-logo-button:hover,
+body.sillycode-theme .sillycode-tb-action:hover,
+body.sillycode-theme .sillycode-layout-button:hover {
+    background: var(--sillycode-hover);
+    color: var(--sillycode-icon-active);
+}
+
+body.sillycode-theme .sillycode-logo {
+    display: block;
+    width: 19px;
+    height: 19px;
+    color: var(--sillycode-logo);
+}
+
+body.sillycode-theme .sillycode-menus {
+    display: none;
+    align-items: center;
+    gap: 0;
+    margin-left: 4px;
+}
+
+body.sillycode-theme .sillycode-menubtn {
+    flex: 0 0 auto;
+    padding: 5px 8px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--sillycode-text);
+    font-family: var(--sillycode-ui);
+    font-size: 12px;
+    line-height: 18px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+body.sillycode-theme .sillycode-menubtn:hover,
+body.sillycode-theme .sillycode-menubtn[aria-expanded="true"] {
+    background: var(--sillycode-hover);
+}
+
+body.sillycode-theme .sillycode-doc-title {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 4px;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+body.sillycode-theme .sillycode-title-file {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--sillycode-text-strong);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    text-overflow: ellipsis;
+}
+
+body.sillycode-theme .sillycode-title-dot {
+    flex: none;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--sillycode-amber);
+    box-shadow: 0 0 6px color-mix(in srgb, var(--sillycode-amber) 45%, transparent);
+}
+
+body.sillycode-theme .sillycode-title-sep {
+    flex: none;
+    color: var(--sillycode-faint);
+    font-size: 10px;
+}
+
+body.sillycode-theme .sillycode-title-char {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--sillycode-muted);
+    font-size: 10.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.sillycode-theme .sillycode-tb-center {
+    display: none;
+}
+
+body.sillycode-theme .sillycode-tb-actions {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0;
+    margin-left: auto;
+}
+
+body.sillycode-theme .sillycode-tb-layout {
+    display: none;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 0;
+    margin-left: auto;
+}
+
+body.sillycode-theme .sillycode-layout-button {
+    width: 30px;
+    height: 28px;
+    border-radius: 4px;
+    font-size: 13px;
+}
+
+@media screen and (min-width: 769px) {
+    body.sillycode-theme .sillycode-titlebar {
+        gap: 8px;
+        padding: 0 8px;
+    }
+
+    body.sillycode-theme .sillycode-menus {
+        display: flex;
+    }
+
+    body.sillycode-theme .sillycode-doc-title {
+        display: none;
+    }
+
+    body.sillycode-theme .sillycode-tb-center {
+        display: block;
+        position: absolute;
+        top: 0;
+        left: 50%;
+        max-width: 46%;
+        height: 100%;
+        transform: translateX(-50%);
+        overflow: hidden;
+        color: var(--sillycode-muted);
+        font-size: 12px;
+        line-height: var(--sillycode-titlebar-h);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        pointer-events: none;
+    }
+
+    body.sillycode-theme .sillycode-tb-actions {
+        display: none;
+    }
+
+    body.sillycode-theme .sillycode-tb-layout {
+        display: flex;
+    }
+
+    body.sillycode-theme .sillycode-logo-button {
+        width: 30px;
+        height: 28px;
+    }
+}
+
+/* Between the phone breakpoint and SillyTavern's 1000px mobile layout,
+   tighten the menu row so the centered document title never overlaps it. */
+@media screen and (min-width: 769px) and (max-width: 1000px) {
+    body.sillycode-theme .sillycode-titlebar {
+        gap: 4px;
+        padding: 0 4px;
+    }
+
+    body.sillycode-theme .sillycode-logo-button {
+        width: 26px;
+    }
+
+    body.sillycode-theme .sillycode-menus {
+        margin-left: 0;
+    }
+
+    body.sillycode-theme .sillycode-menubtn {
+        padding: 5px 4px;
+        font-size: 11px;
+    }
+
+    body.sillycode-theme .sillycode-tb-center {
+        max-width: 42%;
+        font-size: 11.5px;
+    }
+
+    body.sillycode-theme .sillycode-tab {
+        max-width: 140px;
+        padding: 0 7px;
+        font-size: 11.5px;
+    }
+
+    body.sillycode-theme .sillycode-tab-main {
+        padding: 0 4px 0 7px;
+    }
+
+    body.sillycode-theme .sillycode-tab-chat {
+        min-width: 92px;
+    }
+
+    body.sillycode-theme .sillycode-tab-tools {
+        padding: 0 2px;
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Editor shell                                                       */
+/* ------------------------------------------------------------------ */
+
+body.sillycode-theme #sheld {
+    position: fixed;
+    top: var(--sillycode-titlebar-h);
+    left: 0;
+    right: 0;
+    bottom: calc(var(--sillycode-status-h) + var(--sillycode-safe-bottom));
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) var(--sillycode-minimap-w);
+    grid-template-rows: var(--sillycode-tabs-h) var(--sillycode-crumb-h) minmax(0, 1fr) auto;
+    grid-template-areas:
+        "tabs tabs"
+        "crumb crumb"
+        "chat minimap"
+        "terminal terminal";
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    max-height: none !important;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--sillycode-bg);
+    z-index: 30;
+}
+
+body.sillycode-theme #sheldheader {
+    display: none !important;
+}
+
+@media screen and (min-width: 769px) {
+    body.sillycode-theme #sheld {
+        /* SillyTavern's <=1000px stylesheet forces left:0 !important. */
+        left: calc(var(--sillycode-activity-w) + var(--sillycode-explorer-w)) !important;
+    }
+
+    body.sillycode-theme.sillycode-explorer-collapsed #sheld {
+        left: var(--sillycode-activity-w) !important;
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Tabs                                                               */
+/* ------------------------------------------------------------------ */
+
+body.sillycode-theme .sillycode-tabs {
+    grid-area: tabs;
+    display: flex;
+    align-items: stretch;
+    flex: none;
+    height: var(--sillycode-tabs-h);
+    min-width: 0;
+    overflow: hidden;
+    background: var(--sillycode-chrome);
+    border-bottom: 1px solid var(--sillycode-border);
+    white-space: nowrap;
+}
+
+body.sillycode-theme .sillycode-tab {
+    position: relative;
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 5px;
+    min-width: 0;
+    height: 100%;
+    max-width: 210px;
+    padding: 0 9px;
+    overflow: hidden;
+    border: 0;
+    border-right: 1px solid var(--sillycode-border);
+    border-radius: 0;
+    background: transparent;
+    color: var(--sillycode-muted);
+    font-family: var(--sillycode-ui);
+    font-size: 11.5px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+body.sillycode-theme .sillycode-tab:hover {
+    background: var(--sillycode-hover);
+    color: var(--sillycode-text);
+}
+
+body.sillycode-theme .sillycode-tab.is-active {
+    background: var(--sillycode-tab-active-bg);
+    color: var(--sillycode-text-strong);
+    box-shadow: inset 0 2px 0 var(--sillycode-accent-bright);
+}
+
+body.sillycode-theme .sillycode-tab.is-active:hover {
+    background: var(--sillycode-tab-active-bg);
+}
+
+body.sillycode-theme .sillycode-tab-chat {
+    gap: 0;
+    padding: 0;
+}
+
+body.sillycode-theme .sillycode-tab-main {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 5px;
+    min-width: 0;
+    height: 100%;
+    padding: 0 4px 0 9px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+}
+
+body.sillycode-theme .sillycode-tab-close {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 24px;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--sillycode-muted);
+    font-size: 11px;
+    cursor: pointer;
+}
+
+body.sillycode-theme .sillycode-tab-close:hover {
+    background: var(--sillycode-hover);
+    color: var(--sillycode-text-strong);
+}
+
+body.sillycode-theme .sillycode-tab-label {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.sillycode-theme .sillycode-tab-dot {
+    flex: 0 0 auto;
+    width: 7px;
+    height: 7px;
+    margin-left: 2px;
+    border-radius: 50%;
+    background: var(--sillycode-amber);
+}
+
+body.sillycode-theme .sillycode-tab-lore {
+    display: none;
+}
+
+body.sillycode-theme .sillycode-tab-tools {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 1px;
+    margin-left: auto;
+    padding: 0 4px;
+    background: var(--sillycode-chrome);
+}
+
+body.sillycode-theme .sillycode-tab-tool {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--sillycode-icon);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+body.sillycode-theme .sillycode-tab-tool:hover {
+    background: var(--sillycode-hover);
+    color: var(--sillycode-icon-active);
+}
+
+body.sillycode-theme .sillycode-ficon {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 15px;
+    width: 15px;
+    height: 15px;
+    border-radius: 3px;
+    background: color-mix(in srgb, currentColor 12%, transparent);
+    font-family: var(--sillycode-mono);
+    font-size: 8px;
+    font-weight: 700;
+    line-height: 15px;
+    letter-spacing: -0.5px;
+}
+
+body.sillycode-theme .sillycode-ficon.md { color: var(--sillycode-ficon-md); font-size: 9px; }
+body.sillycode-theme .sillycode-ficon.yaml { color: var(--sillycode-ficon-yaml); font-size: 9px; }
+body.sillycode-theme .sillycode-ficon.json { color: var(--sillycode-ficon-json); font-size: 7.5px; }
+body.sillycode-theme .sillycode-ficon.lore { color: var(--sillycode-ficon-lore); font-size: 10px; }
+body.sillycode-theme .sillycode-ficon.ext { color: var(--sillycode-ficon-ext); font-size: 8px; }
+body.sillycode-theme .sillycode-ficon.folder {
+    flex: 0 0 17px;
+    width: 17px;
+    background: transparent;
+    color: var(--sillycode-ficon-folder);
+    font-size: 13px;
+}
+
+@media screen and (min-width: 769px) {
+    body.sillycode-theme .sillycode-tab {
+        padding: 0 12px;
+        font-size: 12.5px;
+    }
+
+    body.sillycode-theme .sillycode-tab-main {
+        padding: 0 5px 0 12px;
+    }
+
+    body.sillycode-theme .sillycode-tab-lore {
+        display: flex;
+    }
+
+    body.sillycode-theme .sillycode-tab-chat {
+        min-width: 128px;
+        padding: 0;
+    }
+
+    body.sillycode-theme .sillycode-tab-tools {
+        padding: 0 8px;
+    }
+
+    body.sillycode-theme .sillycode-ficon {
+        flex-basis: 16px;
+        width: 16px;
+        height: 16px;
+        line-height: 16px;
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Breadcrumb                                                         */
+/* ------------------------------------------------------------------ */
+
+body.sillycode-theme .sillycode-crumb {
+    grid-area: crumb;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    height: var(--sillycode-crumb-h);
+    padding: 0 10px 0 12px;
+    overflow: hidden;
+    border-bottom: 1px solid var(--sillycode-border);
+    background: var(--sillycode-bg);
+    color: var(--sillycode-muted);
+    font-family: var(--sillycode-ui);
+    font-size: 10.5px;
+    line-height: var(--sillycode-crumb-h);
+    white-space: nowrap;
+}
+
+body.sillycode-theme .sillycode-crumb-path {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    overflow: hidden;
+}
+
+body.sillycode-theme .sillycode-crumb-item {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.sillycode-theme .sillycode-crumb-item + .sillycode-crumb-item::before {
+    content: "›";
+    margin-right: 6px;
+    color: var(--sillycode-faint);
+}
+
+body.sillycode-theme .sillycode-crumb-char {
+    flex: 0 0 auto;
+    max-width: 32%;
+}
+
+body.sillycode-theme .sillycode-crumb-static {
+    flex: none;
+}
+
+body.sillycode-theme .sillycode-crumb-file {
+    flex: 0 1 auto;
+    min-width: 0;
+    color: var(--sillycode-text);
+}
+
+body.sillycode-theme .sillycode-crumb-floor {
+    flex: none;
+    color: var(--sillycode-cyan);
+}
+
+body.sillycode-theme .sillycode-chip {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    height: 18px;
+    padding: 0 8px;
+    border: 1px solid color-mix(in srgb, var(--sillycode-diff) 65%, transparent);
+    border-radius: 9px;
+    background: color-mix(in srgb, var(--sillycode-diff) 14%, transparent);
+    color: var(--sillycode-diff-text);
+    font-family: var(--sillycode-mono);
+    font-size: 10px;
+    line-height: 1;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+}
+
+body.sillycode-theme[data-sillycode-theme="dark"] .sillycode-chip {
+    color: #7ee787;
+}
+
+@media screen and (min-width: 769px) {
+    body.sillycode-theme .sillycode-crumb {
+        padding: 0 16px;
+        font-size: 11.5px;
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Editor / chat                                                      */
+/* ------------------------------------------------------------------ */
+
+body.sillycode-theme #chat {
+    grid-area: chat;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    align-content: flex-start;
+    width: 100%;
+    min-width: 0;
+    min-height: 0;
+    height: auto;
+    max-height: none;
+    margin: 0;
+    padding: 6px 0 12px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    border: 0;
+    background: var(--sillycode-bg);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+    text-shadow: none;
+}
+
+body.sillycode-theme #chat.chat_opened:not(:has(> .mes))::before {
+    color: var(--sillycode-faint);
+    font-family: var(--sillycode-mono);
+    font-size: 12px;
+}
+
+body.sillycode-theme #chat > .mes {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    width: 100%;
+    margin: 0;
+    padding: 1px 0 2px;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent;
+    box-shadow: none !important;
+    color: var(--sillycode-text);
+    font-family: var(--sillycode-mono);
+}
+
+body.sillycode-theme #chat > .mes::before {
+    content: attr(data-sillycode-line);
+    flex: 0 0 32px;
+    width: 32px;
+    padding-right: 8px;
+    color: var(--sillycode-lineno);
+    font-family: var(--sillycode-mono);
+    font-size: 10.5px;
+    line-height: 24px;
+    text-align: right;
+    pointer-events: none;
+    user-select: none;
+}
+
+body.sillycode-theme #chat .mesAvatarWrapper {
+    display: none;
+}
+
+body.sillycode-theme #chat .mes_block {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    padding-left: 0;
+    border: 0 !important;
+    border-radius: 0 !important;
+    overflow-x: hidden;
+    overflow-y: clip;
+}
+
+body.sillycode-theme #chat .mes_block .ch_name {
+    align-items: center;
+    min-height: 18px;
+    margin: 0;
+    color: var(--sillycode-faint);
+    font-family: var(--sillycode-mono);
+    font-size: 10.5px;
+    font-weight: 400;
+    line-height: 18px;
+}
+
+body.sillycode-theme #chat .ch_name > .flex-container {
+    min-width: 0;
+}
+
+body.sillycode-theme #chat .ch_name .name_text {
+    overflow: hidden;
+    color: var(--sillycode-cyan);
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.sillycode-theme #chat .mes[is_user="true"] .ch_name .name_text {
+    color: var(--sillycode-yellow);
+}
+
+body.sillycode-theme #chat .ch_name .timestamp {
+    overflow: hidden;
+    color: var(--sillycode-meta);
+    font-size: 9.5px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.sillycode-theme #chat .mes_buttons {
+    align-items: center;
+    color: var(--sillycode-muted);
+    font-size: 12px;
+}
+
+body.sillycode-theme #chat .mes_button,
+body.sillycode-theme #chat .extraMesButtons > div {
+    opacity: 0.55;
+    padding: 0 4px;
+    filter: none;
+}
+
+body.sillycode-theme #chat .mes_button:hover,
+body.sillycode-theme #chat .extraMesButtons > div:hover {
+    opacity: 1;
+}
+
+body.sillycode-theme #chat .mes_edit_buttons {
+    filter: none;
+}
+
+body.sillycode-theme #chat .mes_text {
+    margin: 0;
+    padding: 0 var(--mes-right-spacing) 4px 0;
+    color: var(--sillycode-user-body-color, var(--sillycode-text));
+    font-family: var(--sillycode-mono);
+    font-size: 14px;
+    font-weight: 400;
+    line-height: 1.78;
+    letter-spacing: 0.005em;
+    overflow-wrap: anywhere;
+}
+
+body.sillycode-theme #chat .mes[is_user="true"] .mes_text {
+    color: var(--sillycode-user-body-color, var(--sillycode-user-text));
+}
+
+/*
+ * Reasoning is a block-style code comment in the editor palette, not a grey
+ * capsule. The collapsed summary opens with a block-comment marker; the
+ * expanded text sits between block-comment delimiters in monospace green.
+ */
+body.sillycode-theme .mes_reasoning_details {
+    margin: 0 var(--mes-right-spacing) 0.15em 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+}
+
+body.sillycode-theme .mes_reasoning_details .mes_reasoning_summary {
+    margin-right: 0;
+    padding: 0;
+    cursor: pointer;
+}
+
+body.sillycode-theme .mes_reasoning_header_block {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+body.sillycode-theme .mes_reasoning_header {
+    align-items: baseline;
+    gap: 4px;
+    margin: 0.25em 0 0.2em;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent !important;
+    color: var(--sillycode-green);
+    font-family: var(--sillycode-mono);
+    font-size: 11.5px;
+    font-weight: 400;
+    line-height: 1.65;
+    letter-spacing: 0.005em;
+}
+
+body.sillycode-theme .mes_reasoning_header_title {
+    color: inherit;
+    font-size: inherit;
+    font-weight: 500;
+}
+
+body.sillycode-theme .mes_reasoning_header_title::before {
+    content: "/* reasoning · ";
+}
+
+body.sillycode-theme .mes_reasoning_header_title::after {
+    content: " */";
+}
+
+body.sillycode-theme .mes_reasoning_header > .mes_reasoning_arrow {
+    display: none;
+}
+
+body.sillycode-theme .mes_reasoning_actions {
+    flex: none;
+    align-self: center;
+    gap: 2px;
+}
+
+body.sillycode-theme .mes_reasoning_actions .mes_button {
+    color: var(--sillycode-muted);
+    font-size: 11px;
+}
+
+body.sillycode-theme .mes_reasoning {
+    margin: 0 0 0.45em;
+    padding: 0;
+    border: 0 !important;
+    border-radius: 0;
+    background: transparent !important;
+    color: var(--sillycode-green);
+    font-family: var(--sillycode-mono);
+    font-size: 11.5px;
+    font-weight: 400;
+    line-height: 1.62;
+    overflow-y: visible;
+}
+
+body.sillycode-theme .mes_reasoning::before {
+    content: "/*";
+    display: block;
+}
+
+body.sillycode-theme .mes_reasoning::after {
+    content: "*/";
+    display: block;
+}
+
+body.sillycode-theme .mes_reasoning > :first-child {
+    margin-top: 0;
+}
+
+body.sillycode-theme .mes_reasoning > :last-child {
+    margin-bottom: 0;
+}
+
+body.sillycode-theme .mes_reasoning p {
+    margin: 0 0 0.2em;
+}
+
+body.sillycode-theme .mes_reasoning ul,
+body.sillycode-theme .mes_reasoning ol {
+    margin: 0.2em 0;
+    padding-left: 1.5em;
+}
+
+body.sillycode-theme .mes_reasoning code {
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: var(--sillycode-inline-code-bg);
+    color: var(--sillycode-inline-code-text);
+    font-family: var(--sillycode-mono);
+    font-size: 0.92em;
+}
+
+body.sillycode-theme .mes_reasoning a {
+    color: var(--sillycode-link);
+}
+
+/*
+ * Theme-owned version comment. It looks like source text, but the two
+ * angle-bracket controls are real buttons that step the native swipe arrows.
+ * The row is a sibling of the messages (never a .mes).
+ */
+body.sillycode-theme .sillycode-version-comment {
+    display: flex;
+    order: 9999;
+    align-items: center;
+    width: 100%;
+    min-height: 36px;
+    margin: 0 0 4px;
+    padding: 0 var(--mes-right-spacing) 0 32px;
+    color: var(--sillycode-green);
+    font-family: var(--sillycode-mono);
+    font-size: 11.5px;
+    font-weight: 400;
+    line-height: 1.65;
+    letter-spacing: 0.005em;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.sillycode-theme .sillycode-version-arrow {
+    position: relative;
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: center;
+    min-width: 1ch;
+    height: 36px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    line-height: 1;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+body.sillycode-theme .sillycode-version-arrow::before {
+    position: absolute;
+    inset: 0 -10px;
+    border-radius: 4px;
+    content: "";
+    pointer-events: auto;
+}
+
+body.sillycode-theme .sillycode-version-arrow:hover:not(:disabled)::before {
+    background-color: color-mix(in srgb, var(--sillycode-green) 10%, transparent);
+}
+
+body.sillycode-theme .sillycode-version-arrow:active:not(:disabled)::before {
+    background-color: color-mix(in srgb, var(--sillycode-green) 18%, transparent);
+}
+
+body.sillycode-theme .sillycode-version-arrow:focus-visible {
+    outline: 2px solid var(--sillycode-accent-bright);
+    outline-offset: -2px;
+}
+
+body.sillycode-theme .sillycode-version-arrow:disabled {
+    cursor: default;
+}
+
+/* Only the name / timestamp / message-action row carries the latest-AI green. */
+body.sillycode-theme #chat .mes.sillycode-latest .ch_name {
+    margin: 0 -8px;
+    padding: 0 8px;
+    border-radius: 4px;
+    background: var(--sillycode-diff-bg);
+}
+
+/* Rich message content. */
+body.sillycode-theme #chat .mes_text p {
+    margin: 0 0 0.55em;
+}
+
+body.sillycode-theme #chat .mes_text p:last-child {
+    margin-bottom: 0;
+}
+
+body.sillycode-theme #chat .mes_text h1,
+body.sillycode-theme #chat .mes_text h2,
+body.sillycode-theme #chat .mes_text h3,
+body.sillycode-theme #chat .mes_text h4,
+body.sillycode-theme #chat .mes_text h5,
+body.sillycode-theme #chat .mes_text h6 {
+    margin: 0.7em 0 0.3em;
+    color: var(--sillycode-heading);
+    font-weight: 600;
+    line-height: 1.45;
+}
+
+body.sillycode-theme #chat .mes_text h1 { font-size: 1.3em; }
+body.sillycode-theme #chat .mes_text h2 { font-size: 1.18em; }
+body.sillycode-theme #chat .mes_text h3 { font-size: 1.08em; }
+
+body.sillycode-theme #chat .mes_text blockquote {
+    margin: 0.45em 0;
+    padding: 4px 10px;
+    border-left: 2px solid var(--sillycode-blockquote-border);
+    background: var(--sillycode-blockquote-bg);
+    color: var(--sillycode-quote);
+}
+
+body.sillycode-theme #chat .mes_text strong {
+    color: var(--sillycode-strong);
+    font-weight: 600;
+}
+
+body.sillycode-theme #chat .mes_text code {
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: var(--sillycode-inline-code-bg);
+    color: var(--sillycode-inline-code-text);
+    font-family: var(--sillycode-mono);
+    font-size: 0.92em;
+}
+
+body.sillycode-theme #chat .mes_text pre {
+    margin: 0.5em 0;
+    padding: 8px 10px;
+    border: 1px solid var(--sillycode-code-border);
+    border-radius: 4px;
+    background: var(--sillycode-code-bg);
+    overflow-x: auto;
+}
+
+body.sillycode-theme #chat .mes_text pre code {
+    padding: 0;
+    background: transparent;
+    color: var(--sillycode-code-text);
+}
+
+body.sillycode-theme #chat .mes_text a {
+    color: var(--sillycode-link);
+}
+
+body.sillycode-theme #chat .mes_text hr {
+    border-color: var(--sillycode-border-strong);
+    opacity: 0.8;
+}
+
+body.sillycode-theme #chat .mes_text img:not(.mes_img) {
+    max-width: 100%;
+    height: auto;
+}
+
+body.sillycode-theme #chat .edit_textarea,
+body.sillycode-theme #chat .reasoning_edit_textarea {
+    width: 100%;
+    padding: 6px 8px;
+    border: 1px solid var(--sillycode-border-strong);
+    border-radius: 4px;
+    background: var(--sillycode-code-bg);
+    color: var(--sillycode-code-text);
+    font-family: var(--sillycode-mono);
+    font-size: 14px;
+    line-height: 1.78;
+}
+
+/* System notes, the welcome panel and other meta messages. */
+body.sillycode-theme #chat .mes[is_system="true"] .mes_text,
+body.sillycode-theme #chat .mes.smallSysMes .mes_text {
+    color: var(--sillycode-muted);
+    font-size: 12px;
+}
+
+body.sillycode-theme #chat .mes.smallSysMes::before {
+    content: "·";
+}
+
+body.sillycode-theme #chat .mes[type="assistant_message"] .mes_text {
+    color: var(--sillycode-text);
+    font-family: var(--sillycode-ui);
+    font-size: 13px;
+    line-height: 1.7;
+}
+
+/* The native welcome screen is a regular chat message; fit it to the editor. */
+body.sillycode-theme .welcomePanel {
+    gap: 4px;
+    padding: 6px 8px 10px;
+    font-family: var(--sillycode-ui);
+}
+
+body.sillycode-theme .welcomePanel .welcomeHeaderTitle {
+    gap: 8px;
+}
+
+body.sillycode-theme .welcomePanel .welcomeHeaderLogo {
+    flex: none;
+    width: 20px;
+    height: 20px;
+}
+
+body.sillycode-theme .welcomePanel .welcomeHeaderVersionDisplay {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--sillycode-muted);
+    font-family: var(--sillycode-mono);
+    font-size: 11.5px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.sillycode-theme .welcomePanel .welcomeHeaderTitle .mes_button {
+    flex: none;
+    font-size: 11px;
+}
+
+body.sillycode-theme .welcomePanel .recentChatsTitle {
+    font-size: 13px;
+}
+
+body.sillycode-theme .welcomePanel .welcomeShortcuts {
+    gap: 4px;
+}
+
+body.sillycode-theme .welcomePanel .welcomeShortcuts .menu_button {
+    min-height: 26px;
+    padding: 2px 7px;
+    font-size: 11px;
+}
+
+body.sillycode-theme .welcomePanel .welcomeShortcuts .menu_button i {
+    font-size: 11px;
+}
+
+body.sillycode-theme .welcomeRecent .recentChatList .recentChat {
+    gap: 8px;
+    padding: 4px 8px;
+    border-color: var(--sillycode-border);
+    border-radius: 6px;
+    background: var(--sillycode-code-bg);
+}
+
+body.sillycode-theme .welcomeRecent .recentChatList .recentChat:hover {
+    background: var(--sillycode-hover);
+}
+
+body.sillycode-theme .welcomeRecent .recentChatList .recentChat .avatar {
+    width: 36px;
+    height: 36px;
+    border-radius: 4px;
+}
+
+body.sillycode-theme .welcomeRecent .recentChatList .recentChat .chatNameContainer .chatName {
+    font-size: 12.5px;
+}
+
+body.sillycode-theme .welcomeRecent .recentChatList .recentChat .chatMessage {
+    font-size: 11.5px;
+    color: var(--sillycode-muted);
+}
+
+body.sillycode-theme .welcomeRecent .recentChatList .recentChat .chatStats {
+    color: var(--sillycode-faint);
+    font-size: 10.5px;
+}
+
+body.sillycode-theme .welcomeRecent .recentChatList .recentChat .chatActions button {
+    width: 24px;
+    min-width: 24px;
+    height: 24px;
+    padding: 0;
+    font-size: 11px;
+}
+
+body.sillycode-theme #chat .swipe_right,
+body.sillycode-theme #chat .swipe_left {
+    width: 19px;
+    height: 19px;
+    color: var(--sillycode-muted);
+    font-size: 14px;
+}
+
+body.sillycode-theme #chat .swipes-counter {
+    min-width: 28px;
+    height: 12px;
+    margin-bottom: 2px;
+    color: var(--sillycode-cyan);
+    font-family: var(--sillycode-mono);
+    font-size: 9px;
+}
+
+body.sillycode-theme #chat .mes {
+    --swipeCounterHeight: 12px;
+    --swipeCounterMargin: 2px;
+}
+
+/* ------------------------------------------------------------------ */
+/* Minimap                                                            */
+/* ------------------------------------------------------------------ */
+
+body.sillycode-theme .sillycode-minimap {
+    grid-area: minimap;
+    position: relative;
+    display: block;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    border: 0;
+    border-left: 1px solid var(--sillycode-border);
+    border-radius: 0;
+    background: var(--sillycode-bg);
+    cursor: pointer;
+}
+
+body.sillycode-theme .sillycode-minimap-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+}
+
+body.sillycode-theme .sillycode-minimap-viewport {
+    position: absolute;
+    left: 4px;
+    right: 4px;
+    top: 0;
+    height: 20%;
+    border-radius: 3px;
+    border: 1px solid var(--sillycode-minimap-viewport-border);
+    background: var(--sillycode-minimap-viewport);
+    pointer-events: none;
+}
+
+@media screen and (min-width: 769px) {
+    body.sillycode-theme #chat {
+        padding: 10px 0 20px;
+    }
+
+    body.sillycode-theme #chat > .mes::before {
+        flex-basis: 46px;
+        width: 46px;
+        padding-right: 14px;
+        line-height: 28px;
+    }
+
+    body.sillycode-theme .sillycode-version-comment {
+        padding-left: 46px;
+        font-size: 12px;
+    }
+
+    body.sillycode-theme #chat .mes_text {
+        font-size: 15px;
+        line-height: 1.82;
+    }
+
+    body.sillycode-theme .sillycode-crumb {
+        font-size: 11.5px;
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Terminal panel + native composer                                   */
+/* ------------------------------------------------------------------ */
+
+body.sillycode-theme #form_sheld {
+    grid-area: terminal;
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--sillycode-border);
+    background: var(--sillycode-panel);
+    z-index: 31;
+}
+
+body.sillycode-theme .sillycode-term {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    background: var(--sillycode-panel);
+    color: var(--sillycode-muted);
+    font-family: var(--sillycode-mono);
+    font-size: 10.5px;
+}
+
+body.sillycode-theme .sillycode-panel-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    height: 29px;
+    padding: 0 8px 0 12px;
+    border-bottom: 1px solid var(--sillycode-border);
+    white-space: nowrap;
+}
+
+body.sillycode-theme .sillycode-ptabs {
+    display: flex;
+    align-items: stretch;
+    gap: 13px;
+    height: 100%;
+    min-width: 0;
+    overflow: hidden;
+}
+
+body.sillycode-theme .sillycode-ptab {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    height: 100%;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--sillycode-muted);
+    font-family: var(--sillycode-ui);
+    font-size: 10px;
+    line-height: 1;
+    letter-spacing: 0.15px;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+body.sillycode-theme .sillycode-ptab:hover {
+    color: var(--sillycode-text);
+}
+
+body.sillycode-theme .sillycode-ptab.is-active {
+    color: var(--sillycode-text-strong);
+}
+
+body.sillycode-theme .sillycode-ptab.is-active::after {
+    content: "";
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    height: 2px;
+    background: var(--sillycode-accent-bright);
+}
+
+body.sillycode-theme .sillycode-pbadge {
+    display: inline-block;
+    min-width: 14px;
+    height: 14px;
+    padding: 0 3px;
+    border-radius: 7px;
+    background: var(--sillycode-badge-bg);
+    color: var(--sillycode-badge-fg);
+    font-size: 9px;
+    font-weight: 600;
+    line-height: 14px;
+    text-align: center;
+}
+
+body.sillycode-theme .sillycode-panel-tools {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 2px;
+    margin-left: auto;
+}
+
+/* The native composer menus are moved here from #leftSendForm by index.js. */
+body.sillycode-theme .sillycode-panel-tools > #options_button,
+body.sillycode-theme .sillycode-panel-tools > #extensionsMenuButton {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    min-width: 24px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--sillycode-icon);
+    font-size: 11.5px;
+    line-height: 1;
+    order: 0;
+    opacity: 0.85;
+    cursor: pointer;
+}
+
+body.sillycode-theme .sillycode-panel-tools > #options_button:hover,
+body.sillycode-theme .sillycode-panel-tools > #extensionsMenuButton:hover {
+    background: var(--sillycode-hover);
+    color: var(--sillycode-icon-active);
+    opacity: 1;
+}
+
+body.sillycode-theme .sillycode-panel-more {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--sillycode-muted);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+body.sillycode-theme .sillycode-panel-more:hover {
+    background: var(--sillycode-hover);
+    color: var(--sillycode-text);
+}
+
+body.sillycode-theme .sillycode-panel-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+body.sillycode-theme .sillycode-pane {
+    display: none;
+    min-height: 0;
+    font-family: var(--sillycode-mono);
+    font-size: 10.5px;
+    line-height: 17px;
+}
+
+body.sillycode-theme .sillycode-term[data-panel="terminal"] .sillycode-pane-terminal,
+body.sillycode-theme .sillycode-term[data-panel="problems"] .sillycode-pane-problems,
+body.sillycode-theme .sillycode-term[data-panel="output"] .sillycode-pane-output,
+body.sillycode-theme .sillycode-term[data-panel="debug"] .sillycode-pane-debug {
+    display: block;
+}
+
+body.sillycode-theme .sillycode-pane-terminal {
+    padding: 6px 12px 0;
+}
+
+body.sillycode-theme .sillycode-term-head {
+    display: flex;
+    align-items: baseline;
+    gap: 5px;
+    overflow: hidden;
+    color: var(--sillycode-faint);
+    font-size: 10.5px;
+    line-height: 17px;
+    white-space: nowrap;
+}
+
+body.sillycode-theme .sillycode-term-title {
+    color: var(--sillycode-yellow);
+}
+
+body.sillycode-theme .sillycode-term-sep {
+    color: var(--sillycode-faint);
+}
+
+body.sillycode-theme .sillycode-term-preset {
+    max-width: 38%;
+    overflow: hidden;
+    color: var(--sillycode-orange);
+    text-overflow: ellipsis;
+}
+
+body.sillycode-theme .sillycode-term-floor {
+    flex: none;
+    color: var(--sillycode-cyan);
+}
+
+body.sillycode-theme .sillycode-term-log {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+    overflow: hidden;
+    color: var(--sillycode-muted);
+    font-size: 10.5px;
+    line-height: 17px;
+    white-space: nowrap;
+}
+
+body.sillycode-theme .sillycode-term-glyph {
+    flex: none;
+}
+
+body.sillycode-theme .sillycode-term-msg {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.sillycode-theme .sillycode-term-log[data-state="working"] { color: var(--sillycode-accent-bright); }
+body.sillycode-theme .sillycode-term-log[data-state="ok"] { color: var(--sillycode-user-text); }
+body.sillycode-theme .sillycode-term-log[data-state="stopped"] { color: var(--sillycode-amber); }
+
+body.sillycode-theme .sillycode-pane-list {
+    padding: 6px 12px 4px;
+    font-family: var(--sillycode-mono);
+    font-size: 10.5px;
+    line-height: 17px;
+}
+
+body.sillycode-theme .sillycode-pane-empty {
+    color: var(--sillycode-faint);
+}
+
+body.sillycode-theme .sillycode-problem-item {
+    color: var(--sillycode-orange);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.sillycode-theme .sillycode-pane-line {
+    display: flex;
+    gap: 6px;
+    overflow: hidden;
+    color: var(--sillycode-muted);
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+body.sillycode-theme .sillycode-pane-glyph {
+    flex: none;
+    color: var(--sillycode-green);
+}
+
+body.sillycode-theme .sillycode-pane-text {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.sillycode-theme .sillycode-debug-pre {
+    margin: 0;
+    padding: 6px 12px 4px;
+    overflow-x: auto;
+    color: var(--sillycode-muted);
+    font-family: var(--sillycode-mono);
+    font-size: 10.5px;
+    line-height: 17px;
+    white-space: pre;
+}
+
+body.sillycode-theme #send_form {
+    flex: none;
+    margin: 0;
+    padding: 0 0 2px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+}
+
+body.sillycode-theme #send_form:has(#send_textarea:focus-visible) {
+    border-color: transparent;
+    outline: none;
+}
+
+body.sillycode-theme #nonQRFormItems {
+    align-items: center;
+    column-gap: 2px;
+    padding: 0 6px 0 0;
+}
+
+body.sillycode-theme #nonQRFormItems::before {
+    content: "PS>";
+    flex: none;
+    align-self: center;
+    padding: 0 1px 0 11px;
+    color: var(--sillycode-keyword);
+    font-family: var(--sillycode-mono);
+    font-size: 11px;
+    line-height: 1;
+    white-space: nowrap;
+}
+
+body.sillycode-theme #leftSendForm,
+body.sillycode-theme #rightSendForm {
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0;
+    width: auto;
+    height: auto;
+    padding: 0;
+}
+
+body.sillycode-theme #leftSendForm > div,
+body.sillycode-theme #rightSendForm > div:not(.mes_stop) {
+    width: 30px;
+    height: 32px;
+    min-width: 30px;
+    color: var(--sillycode-icon);
+    font-size: 15px;
+    opacity: 0.75;
+}
+
+body.sillycode-theme #leftSendForm > div:hover,
+body.sillycode-theme #rightSendForm > div:not(.mes_stop):hover {
+    opacity: 1;
+    color: var(--sillycode-icon-active);
+}
+
+body.sillycode-theme #rightSendForm > div.stscript_btn {
+    width: 26px;
+    min-width: 26px;
+    font-size: 13px;
+}
+
+body.sillycode-theme #send_but {
+    color: var(--sillycode-accent-bright);
+    opacity: 0.95;
+}
+
+body.sillycode-theme #mes_stop {
+    width: 30px;
+    height: 32px;
+    color: var(--sillycode-red);
+    font-size: 15px;
+    opacity: 0.95;
+}
+
+body.sillycode-theme #send_textarea {
+    min-height: 34px;
+    padding: 6px 4px 7px;
+    border-radius: 0;
+    background-color: transparent;
+    color: var(--sillycode-text-strong);
+    caret-color: var(--sillycode-text);
+    font-family: var(--sillycode-mono);
+    font-size: 12.5px;
+    line-height: 1.6;
+    text-shadow: none;
+}
+
+body.sillycode-theme #send_textarea::placeholder {
+    color: var(--sillycode-placeholder) !important;
+    opacity: 1;
+    text-align: left;
+}
+
+body.sillycode-theme #form_sheld:has(#dialogue_del_mes[style*="display: block"]) > .sillycode-term {
+    display: none;
+}
+
+body.sillycode-theme #dialogue_del_mes {
+    background: var(--sillycode-panel);
+}
+
+body.sillycode-theme #dialogue_del_mes .menu_button {
+    width: max-content;
+    min-width: 64px;
+    white-space: nowrap;
+}
+
+@media screen and (max-width: 380px) {
+    body.sillycode-theme #nonQRFormItems::before {
+        content: ">";
+        padding: 0 2px 0 7px;
+    }
+}
+
+@media screen and (min-width: 769px) {
+    body.sillycode-theme #form_sheld {
+        height: 157px;
+    }
+
+    body.sillycode-theme.sillycode-terminal-collapsed #form_sheld {
+        display: none;
+    }
+
+    body.sillycode-theme .sillycode-panel-head {
+        height: 33px;
+        padding: 0 14px 0 18px;
+    }
+
+    body.sillycode-theme .sillycode-ptabs {
+        gap: 20px;
+    }
+
+    body.sillycode-theme .sillycode-ptab {
+        font-size: 11px;
+    }
+
+    body.sillycode-theme .sillycode-pane-terminal {
+        padding: 6px 18px 0;
+    }
+
+    body.sillycode-theme .sillycode-term-head,
+    body.sillycode-theme .sillycode-term-log {
+        font-size: 12px;
+        line-height: 19px;
+    }
+
+    body.sillycode-theme .sillycode-pane-list,
+    body.sillycode-theme .sillycode-debug-pre {
+        padding: 6px 18px 4px;
+        font-size: 12px;
+        line-height: 19px;
+    }
+
+    body.sillycode-theme #nonQRFormItems::before {
+        content: "PS SillyTavern>";
+        padding-left: 15px;
+        font-size: 12px;
+    }
+
+    body.sillycode-theme #send_textarea {
+        font-size: 13px;
+    }
+
+    body.sillycode-theme #send_form {
+        padding-bottom: 4px;
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Status bar                                                         */
+/* ------------------------------------------------------------------ */
+
+body.sillycode-theme .sillycode-statusbar {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 3010;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100vw;
+    height: calc(var(--sillycode-status-h) + var(--sillycode-safe-bottom));
+    padding: 0 3px var(--sillycode-safe-bottom) 3px;
+    overflow: hidden;
+    background: var(--sillycode-status-bg);
+    color: var(--sillycode-status-fg);
+    font-family: var(--sillycode-ui);
+    font-size: 10px;
+    line-height: 1;
+    white-space: nowrap;
+    user-select: none;
+}
+
+body.sillycode-theme .sillycode-status-left,
+body.sillycode-theme .sillycode-status-right {
+    display: flex;
+    align-items: center;
+    height: 100%;
+    min-width: 0;
+}
+
+body.sillycode-theme .sillycode-status-left {
+    flex: 1 1 auto;
+    overflow: hidden;
+}
+
+body.sillycode-theme .sillycode-status-right {
+    flex: 0 0 auto;
+}
+
+body.sillycode-theme .sillycode-status-item {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 3px;
+    height: 100%;
+    padding: 0 5px;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: inherit;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: 1;
+    letter-spacing: 0.05px;
+}
+
+body.sillycode-theme button.sillycode-status-item {
+    cursor: pointer;
+}
+
+body.sillycode-theme button.sillycode-status-item:hover {
+    background: var(--sillycode-status-hover);
+}
+
+body.sillycode-theme .sillycode-status-branch,
+body.sillycode-theme .sillycode-status-preset {
+    flex: 0 1 auto;
+    min-width: 0;
+}
+
+body.sillycode-theme .sillycode-status-icon {
+    flex: none;
+    font-size: 10px;
+    opacity: 0.95;
+}
+
+body.sillycode-theme .sillycode-status-value {
+    min-width: 0;
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.sillycode-theme .sillycode-status-ln::after {
+    content: ",";
+    margin-left: 1px;
+}
+
+body.sillycode-theme .sillycode-status-ln + .sillycode-status-col {
+    margin-left: -2px;
+}
+
+body.sillycode-theme .sillycode-status-tokens {
+    font-variant-numeric: tabular-nums;
+}
+
+body.sillycode-theme .sillycode-theme-button {
+    gap: 4px;
+    padding: 0 7px;
+}
+
+body.sillycode-theme .sillycode-theme-icon {
+    flex: none;
+    font-size: 10px;
+}
+
+body.sillycode-theme .sillycode-status-problems-icon {
+    font-size: 11px;
+    line-height: 1;
+}
+
+body.sillycode-theme .sillycode-status-problems-count {
+    font-family: var(--sillycode-mono);
+    font-size: 9px;
+}
+
+@media screen and (max-width: 420px) {
+    body.sillycode-theme .sillycode-status-preset {
+        display: none;
+    }
+}
+
+@media screen and (max-width: 380px) {
+    body.sillycode-theme .sillycode-status-lang {
+        display: none;
+    }
+
+    body.sillycode-theme .sillycode-theme-label {
+        display: none;
+    }
+
+    body.sillycode-theme .sillycode-status-value {
+        max-width: 70px;
+    }
+
+    body.sillycode-theme .sillycode-status-item {
+        padding: 0 4px;
+    }
+}
+
+@media screen and (max-width: 340px) {
+    body.sillycode-theme .sillycode-status-col {
+        display: none;
+    }
+}
+
+@media screen and (min-width: 769px) {
+    body.sillycode-theme .sillycode-statusbar {
+        gap: 10px;
+        padding-right: 8px;
+        padding-left: 6px;
+        font-size: 11px;
+    }
+
+    body.sillycode-theme .sillycode-status-item {
+        padding: 0 6px;
+        gap: 4px;
+    }
+
+    body.sillycode-theme .sillycode-status-icon {
+        font-size: 11px;
+    }
+
+    body.sillycode-theme .sillycode-status-value {
+        max-width: 180px;
+    }
+
+    body.sillycode-theme .sillycode-status-problems-count {
+        font-family: var(--sillycode-ui);
+        font-size: 10px;
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Explorer + Activity Bar                                            */
+/* ------------------------------------------------------------------ */
+
+body.sillycode-theme .sillycode-explorer-backdrop {
+    position: fixed;
+    top: var(--sillycode-titlebar-h);
+    right: 0;
+    bottom: calc(var(--sillycode-status-h) + var(--sillycode-safe-bottom));
+    left: 0;
+    z-index: 59;
+    background: var(--sillycode-backdrop);
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.15s ease, visibility 0.15s ease;
+}
+
+body.sillycode-theme.sillycode-explorer-open .sillycode-explorer-backdrop {
+    opacity: 1;
+    visibility: visible;
+}
+
+body.sillycode-theme .sillycode-explorer {
+    position: fixed;
+    top: var(--sillycode-titlebar-h);
+    bottom: calc(var(--sillycode-status-h) + var(--sillycode-safe-bottom));
+    left: 0;
+    z-index: 60;
+    display: flex;
+    flex-direction: column;
+    width: min(86vw, 330px);
+    max-width: 100%;
+    overflow: hidden;
+    background: var(--sillycode-side);
+    border-right: 1px solid var(--sillycode-border);
+    box-shadow: 8px 0 24px var(--sillycode-shadow);
+    color: var(--sillycode-text);
+    font-family: var(--sillycode-ui);
+    transform: translateX(-104%);
+    visibility: hidden;
+    transition: transform 0.18s ease, visibility 0.18s ease;
+}
+
+body.sillycode-theme.sillycode-explorer-open .sillycode-explorer {
+    transform: translateX(0);
+    visibility: visible;
+}
+
+body.sillycode-theme .sillycode-explorer-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    height: 35px;
+    padding: 0 6px 0 16px;
+    color: var(--sillycode-muted);
+    font-size: 11px;
+    letter-spacing: 0.6px;
+}
+
+body.sillycode-theme .sillycode-explorer-title {
+    font-weight: 500;
+}
+
+body.sillycode-theme .sillycode-explorer-close {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--sillycode-muted);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+body.sillycode-theme .sillycode-explorer-close:hover {
+    background: var(--sillycode-hover);
+    color: var(--sillycode-text);
+}
+
+body.sillycode-theme .sillycode-tree {
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 1px 0 14px;
+    overflow-x: hidden;
+    overflow-y: auto;
+}
+
+body.sillycode-theme .sillycode-tree-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+    min-height: 23px;
+    padding: 0 8px 0 calc(6px + var(--sillycode-level, 0) * 12px);
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    color: var(--sillycode-text);
+    font-family: var(--sillycode-ui);
+    font-size: 12.5px;
+    line-height: 1.4;
+    text-align: left;
+    white-space: nowrap;
+}
+
+body.sillycode-theme button.sillycode-tree-row {
+    cursor: pointer;
+}
+
+body.sillycode-theme .sillycode-tree-row:hover {
+    background: var(--sillycode-hover);
+}
+
+body.sillycode-theme .sillycode-tree-row.is-selected {
+    background: var(--sillycode-selected);
+    box-shadow: inset 2px 0 0 var(--sillycode-selected-border);
+}
+
+body.sillycode-theme .sillycode-tree-row.is-selected .sillycode-tree-label {
+    color: var(--sillycode-text-strong);
+}
+
+body.sillycode-theme .sillycode-folder-icon {
+    display: inline-grid;
+    place-items: center;
+    flex: 0 0 17px;
+    width: 17px;
+    height: 16px;
+    color: var(--sillycode-ficon-folder);
+    font-size: 13px;
+    line-height: 16px;
+}
+
+body.sillycode-theme .sillycode-chev {
+    flex: 0 0 14px;
+    width: 14px;
+    color: var(--sillycode-muted);
+    font-family: var(--sillycode-mono);
+    font-size: 10px;
+    line-height: 23px;
+    text-align: center;
+    pointer-events: none;
+}
+
+body.sillycode-theme .sillycode-tree-label {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--sillycode-text);
+    text-overflow: ellipsis;
+}
+
+body.sillycode-theme .sillycode-tree-label.is-bold {
+    color: var(--sillycode-text-strong);
+    font-weight: 600;
+}
+
+body.sillycode-theme .sillycode-tree-label.is-muted {
+    color: var(--sillycode-muted);
+}
+
+body.sillycode-theme .sillycode-tree-tag {
+    flex: 0 0 auto;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 5px;
+    border-radius: 8px;
+    background: var(--sillycode-tag-bg);
+    color: var(--sillycode-tag-fg);
+    font-size: 10px;
+    line-height: 16px;
+    text-align: center;
+}
+
+body.sillycode-theme .sillycode-tree-tag:empty {
+    display: none;
+}
+
+body.sillycode-theme .sillycode-tree-tag.tag-orange {
+    background: var(--sillycode-tag-orange-bg);
+    color: var(--sillycode-tag-orange-fg);
+}
+
+body.sillycode-theme .sillycode-tree-dot {
+    flex: none;
+    width: 7px;
+    height: 7px;
+    margin-left: 2px;
+    border-radius: 50%;
+    background: var(--sillycode-amber);
+}
+
+body.sillycode-theme .sillycode-activity {
+    display: none;
+}
+
+@media screen and (min-width: 769px) {
+    body.sillycode-theme .sillycode-explorer-backdrop {
+        display: none !important;
+    }
+
+    body.sillycode-theme .sillycode-explorer {
+        top: var(--sillycode-titlebar-h);
+        bottom: var(--sillycode-status-h);
+        left: var(--sillycode-activity-w);
+        z-index: 25;
+        width: var(--sillycode-explorer-w);
+        max-width: none;
+        transform: none;
+        visibility: visible;
+        box-shadow: none;
+        transition: none;
+        border-right: 1px solid var(--sillycode-border);
+    }
+
+    body.sillycode-theme.sillycode-explorer-collapsed .sillycode-explorer {
+        display: none;
+    }
+
+    body.sillycode-theme .sillycode-explorer-close {
+        display: none;
+    }
+
+    body.sillycode-theme .sillycode-explorer-head {
+        padding: 0 10px 0 16px;
+    }
+
+    body.sillycode-theme .sillycode-tree {
+        padding-top: 2px;
+    }
+
+    body.sillycode-theme .sillycode-activity {
+        position: fixed;
+        top: var(--sillycode-titlebar-h);
+        bottom: var(--sillycode-status-h);
+        left: 0;
+        z-index: 26;
+        display: flex;
+        flex-direction: column;
+        align-items: stretch;
+        gap: 2px;
+        width: var(--sillycode-activity-w);
+        padding: 6px 0;
+        overflow: hidden;
+        background: var(--sillycode-activity);
+        border-right: 1px solid var(--sillycode-border);
+    }
+
+    body.sillycode-theme .sillycode-activity-button {
+        position: relative;
+        display: grid;
+        place-items: center;
+        flex: 0 0 48px;
+        width: 100%;
+        height: 48px;
+        padding: 0;
+        border: 0;
+        border-radius: 0;
+        background: transparent;
+        color: var(--sillycode-icon);
+        font-size: 20px;
+        cursor: pointer;
+    }
+
+    body.sillycode-theme .sillycode-activity-button:hover {
+        color: var(--sillycode-icon-active);
+    }
+
+    body.sillycode-theme .sillycode-activity-button.is-active {
+        color: var(--sillycode-icon-active);
+    }
+
+    body.sillycode-theme .sillycode-activity-button.is-active::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: 2px;
+        background: var(--sillycode-accent);
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Popovers, Quick Pick and overlays                                  */
+/* ------------------------------------------------------------------ */
+
+body.sillycode-theme .sillycode-popover {
+    position: fixed;
+    z-index: 5200;
+    min-width: 210px;
+    max-width: 300px;
+    padding: 5px;
+    border: 1px solid var(--sillycode-popover-border);
+    border-radius: 8px;
+    background: var(--sillycode-popover-bg);
+    color: var(--sillycode-text);
+    box-shadow: 0 10px 30px var(--sillycode-shadow);
+    font-family: var(--sillycode-ui);
+}
+
+body.sillycode-theme .sillycode-moremenu {
+    top: calc(var(--sillycode-titlebar-h) + 4px);
+    right: 8px;
+    z-index: 5220;
+    width: min(284px, calc(100vw - 16px));
+    max-width: none;
+    max-height: calc(100dvh - var(--sillycode-titlebar-h) - var(--sillycode-status-h) - 12px);
+    overflow-y: auto;
+}
+
+body.sillycode-theme .sillycode-topmenu {
+    z-index: 5300;
+    min-width: 220px;
+}
+
+body.sillycode-theme .sillycode-menuitem {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    width: 100%;
+    min-height: 30px;
+    padding: 5px 9px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    font-family: var(--sillycode-ui);
+    font-size: 12px;
+    line-height: 18px;
+    text-align: left;
+    white-space: nowrap;
+    cursor: pointer;
+}
+
+body.sillycode-theme .sillycode-moremenu .sillycode-menuitem {
+    min-height: 38px;
+    font-size: 13px;
+}
+
+body.sillycode-theme .sillycode-menuitem:hover {
+    background: var(--sillycode-hover);
+}
+
+body.sillycode-theme .sillycode-menuitem:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+body.sillycode-theme .sillycode-menuitem:disabled:hover {
+    background: transparent;
+}
+
+body.sillycode-theme .sillycode-menuitem-icon {
+    flex: none;
+    width: 16px;
+    color: var(--sillycode-muted);
+    font-size: 13px;
+    text-align: center;
+}
+
+body.sillycode-theme .sillycode-menuitem-label {
+    flex: 1 1 auto;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.sillycode-theme .sillycode-menu-separator {
+    height: 1px;
+    margin: 4px 6px;
+    background: var(--sillycode-border);
+}
+
+body.sillycode-theme .sillycode-quickpick,
+body.sillycode-theme .sillycode-statusview {
+    position: fixed;
+    inset: 0;
+    z-index: 6000;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    padding: 8vh 12px 16px;
+    box-sizing: border-box;
+    font-family: var(--sillycode-ui);
+}
+
+body.sillycode-theme .sillycode-overlay-backdrop {
+    position: absolute;
+    inset: 0;
+    background: var(--sillycode-backdrop);
+}
+
+body.sillycode-theme .sillycode-quickpick-panel {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    width: min(560px, calc(100vw - 24px));
+    max-height: min(72dvh, 560px);
+    overflow: hidden;
+    border: 1px solid var(--sillycode-popover-border);
+    border-radius: 10px;
+    background: var(--sillycode-popover-bg);
+    color: var(--sillycode-text);
+    box-shadow: 0 18px 48px var(--sillycode-shadow);
+}
+
+body.sillycode-theme .sillycode-qp-searchrow {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--sillycode-border);
+}
+
+body.sillycode-theme .sillycode-qp-searchicon {
+    flex: none;
+    color: var(--sillycode-muted);
+    font-size: 13px;
+}
+
+body.sillycode-theme .sillycode-qp-search {
+    flex: 1 1 auto;
+    min-width: 0;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid var(--sillycode-border);
+    border-radius: 5px;
+    outline: none;
+    background: var(--sillycode-input-bg);
+    color: var(--sillycode-text);
+    font-family: var(--sillycode-ui);
+    font-size: 13px;
+    box-shadow: none;
+}
+
+body.sillycode-theme .sillycode-qp-search:focus {
+    border-color: var(--sillycode-accent);
+    outline: 1px solid var(--sillycode-accent);
+    outline-offset: -1px;
+}
+
+body.sillycode-theme .sillycode-qp-search::placeholder {
+    color: var(--sillycode-placeholder) !important;
+    opacity: 0.9;
+}
+
+body.sillycode-theme .sillycode-qp-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 6px;
+    overflow-y: auto;
+}
+
+body.sillycode-theme .sillycode-qp-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 54px;
+    padding: 7px 10px;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--sillycode-text);
+    font-family: var(--sillycode-ui);
+    font-size: 13px;
+    text-align: left;
+    cursor: pointer;
+}
+
+body.sillycode-theme .sillycode-qp-item:hover,
+body.sillycode-theme .sillycode-qp-item.is-active {
+    background: var(--sillycode-hover);
+}
+
+body.sillycode-theme .sillycode-qp-item.is-selected {
+    background: var(--sillycode-selected);
+}
+
+body.sillycode-theme .sillycode-qp-swatches {
+    display: flex;
+    flex: none;
+    overflow: hidden;
+    border: 1px solid var(--sillycode-border);
+    border-radius: 4px;
+}
+
+body.sillycode-theme .sillycode-qp-swatch {
+    display: block;
+    width: 14px;
+    height: 26px;
+}
+
+body.sillycode-theme .sillycode-qp-text {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    gap: 3px;
+    min-width: 0;
+}
+
+body.sillycode-theme .sillycode-qp-name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--sillycode-text-strong);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+body.sillycode-theme .sillycode-qp-tag {
+    padding: 1px 5px;
+    border-radius: 8px;
+    background: var(--sillycode-tag-bg);
+    color: var(--sillycode-tag-fg);
+    font-size: 9px;
+    font-weight: 500;
+}
+
+body.sillycode-theme .sillycode-qp-desc {
+    overflow: hidden;
+    color: var(--sillycode-muted);
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+body.sillycode-theme .sillycode-qp-check {
+    flex: none;
+    width: 20px;
+    color: var(--sillycode-accent);
+    font-size: 14px;
+    font-weight: 700;
+    text-align: center;
+}
+
+body.sillycode-theme .sillycode-qp-empty {
+    padding: 14px 16px;
+    color: var(--sillycode-muted);
+    font-size: 12px;
+}
+
+body.sillycode-theme .sillycode-statusview-panel {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    width: min(640px, calc(100vw - 24px));
+    max-height: min(78dvh, 640px);
+    overflow: hidden;
+    border: 1px solid var(--sillycode-popover-border);
+    border-radius: 10px;
+    background: var(--sillycode-popover-bg);
+    color: var(--sillycode-text);
+    box-shadow: 0 18px 48px var(--sillycode-shadow);
+}
+
+body.sillycode-theme .sillycode-statusview-head {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 8px 8px 14px;
+    border-bottom: 1px solid var(--sillycode-border);
+}
+
+body.sillycode-theme .sillycode-statusview-title {
+    color: var(--sillycode-text-strong);
+    font-family: var(--sillycode-mono);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+body.sillycode-theme .sillycode-statusview-close {
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border: 0;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--sillycode-muted);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+body.sillycode-theme .sillycode-statusview-close:hover {
+    background: var(--sillycode-hover);
+    color: var(--sillycode-text);
+}
+
+body.sillycode-theme .sillycode-statusview-pre {
+    margin: 0;
+    padding: 12px 16px 16px;
+    overflow: auto;
+    background: transparent;
+    color: var(--sillycode-text);
+    font-family: var(--sillycode-mono);
+    font-size: 12px;
+    line-height: 1.65;
+    white-space: pre;
+}
+
+/* ------------------------------------------------------------------ */
+/* Reduced motion                                                     */
+/* ------------------------------------------------------------------ */
+
+@media (prefers-reduced-motion: reduce) {
+    body.sillycode-theme .sillycode-explorer,
+    body.sillycode-theme .sillycode-explorer-backdrop {
+        transition: none;
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* Welcome (home)                                                     */
+/* ------------------------------------------------------------------ */
+
+body.sillycode-theme .sillycode-tab-welcome {
+    gap: 6px;
+    padding: 0 10px;
+}
+
+body.sillycode-theme .sillycode-tab-welcome .sillycode-logo {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    color: var(--sillycode-accent-bright);
+}
+
+body.sillycode-theme.sillycode-welcome #sheld {
+    grid-template-rows: var(--sillycode-tabs-h) 0 minmax(0, 1fr) auto;
+}
+
+body.sillycode-theme.sillycode-welcome #sillycode-crumb {
+    display: none !important;
+}
+
+body.sillycode-theme.sillycode-welcome #chat {
+    padding: 0 !important;
+    background: var(--sillycode-bg) !important;
+}
+
+body.sillycode-theme.sillycode-welcome #chat > .mes {
+    display: none !important;
+}
+
+body.sillycode-theme.sillycode-welcome #chat > .welcomePanel {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    align-self: stretch;
+    width: 100% !important;
+    max-width: none !important;
+    min-height: 100%;
+    margin: 0 !important;
+    padding: 0 !important;
+    gap: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--sillycode-text);
+    font-family: var(--sillycode-ui);
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-panel > .welcomeHeaderTitle,
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-panel > .welcomeHeader {
+    display: none !important;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-shell {
+    box-sizing: border-box;
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    width: 100%;
+    max-width: 1120px;
+    min-height: 100%;
+    margin: 0 auto;
+    padding: 20px 18px 14px;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-hero {
+    position: relative;
+    display: flex;
+    flex: none;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    margin: 0 0 18px;
+    padding: 0 0 14px;
+    border-bottom: 1px solid var(--sillycode-border);
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-hero-copy {
+    position: relative;
+    z-index: 1;
+    min-width: 0;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-title {
+    margin: 0 0 7px;
+    color: var(--sillycode-text-strong);
+    font-family: var(--sillycode-ui);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.025em;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-subtitle {
+    margin: 0;
+    color: var(--sillycode-muted);
+    font-family: var(--sillycode-ui);
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 1.65;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-watermark {
+    flex: none;
+    padding: 1px 2px 0 0;
+    color: var(--sillycode-green);
+    font-family: var(--sillycode-mono);
+    font-size: 39px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.08em;
+    opacity: 0.12;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-columns {
+    display: grid;
+    flex: 1 1 auto;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    align-items: start;
+    gap: 22px;
+    min-width: 0;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-start,
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent {
+    min-width: 0;
+}
+
+/* On phones, recent chats sit above the start actions. Desktop restores left / right. */
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-start {
+    order: 2;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent {
+    order: 1;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-section-title {
+    margin: 0 0 8px;
+    color: var(--sillycode-muted);
+    font-family: var(--sillycode-ui);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.5;
+    letter-spacing: 0.08em;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-actions {
+    display: flex;
+    flex-direction: column;
+    border-top: 1px solid var(--sillycode-border);
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-actions .sillycode-welcome-action {
+    box-sizing: border-box;
+    display: flex !important;
+    align-items: center;
+    gap: 10px;
+    width: 100% !important;
+    min-width: 0 !important;
+    min-height: 40px;
+    margin: 0 !important;
+    padding: 8px 9px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--sillycode-border) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: var(--sillycode-text) !important;
+    box-shadow: none !important;
+    font-family: var(--sillycode-ui) !important;
+    font-size: 13px !important;
+    font-weight: 400 !important;
+    line-height: 1.4 !important;
+    text-align: left !important;
+    text-decoration: none !important;
+    white-space: normal !important;
+    cursor: pointer;
+    -webkit-appearance: none;
+    appearance: none;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-actions .sillycode-welcome-action:hover:not(:disabled) {
+    background: var(--sillycode-hover) !important;
+    color: var(--sillycode-text-strong) !important;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-actions .sillycode-welcome-action i {
+    flex: 0 0 17px;
+    width: 17px;
+    margin: 0 !important;
+    color: var(--sillycode-muted);
+    font-size: 12px;
+    line-height: 1;
+    text-align: center;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-actions .sillycode-welcome-action:hover:not(:disabled) i {
+    color: var(--sillycode-accent-bright);
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-actions .sillycode-welcome-action:focus-visible {
+    outline: 2px solid var(--sillycode-accent-bright);
+    outline-offset: -2px;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-actions .sillycode-welcome-action:disabled {
+    opacity: 0.42;
+    cursor: default;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-action-label {
+    min-width: 0;
+    overflow: hidden;
+    font: inherit;
+    text-overflow: ellipsis;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent {
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 22px;
+    margin: 0 0 4px;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent-head .sillycode-welcome-section-title {
+    flex: 1 1 auto;
+    margin: 0;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent-settings {
+    display: grid !important;
+    place-items: center;
+    flex: none;
+    width: 26px !important;
+    min-width: 26px !important;
+    height: 26px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 4px !important;
+    background: transparent !important;
+    color: var(--sillycode-muted) !important;
+    box-shadow: none !important;
+    font-size: 11px !important;
+    cursor: pointer;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent-settings:hover {
+    background: var(--sillycode-hover) !important;
+    color: var(--sillycode-text-strong) !important;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    width: 100%;
+    border-top: 1px solid var(--sillycode-border);
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat {
+    position: relative;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 9px;
+    min-height: 46px;
+    margin: 0 !important;
+    padding: 7px 6px !important;
+    border: 0 !important;
+    border-bottom: 1px solid var(--sillycode-border) !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    cursor: pointer;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat:hover {
+    background: color-mix(in srgb, var(--sillycode-hover) 65%, transparent) !important;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat.hidden {
+    display: none !important;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat .avatar {
+    flex: 0 0 26px !important;
+    align-self: center !important;
+    width: 26px !important;
+    height: 26px !important;
+    max-width: none !important;
+    margin: 0 !important;
+    overflow: hidden;
+    border-radius: 4px !important;
+    background: transparent !important;
+    box-shadow: none !important;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat .avatar img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    margin: 0;
+    border-radius: 0 !important;
+    object-fit: cover;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat .recentChatInfo {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    justify-content: center;
+    align-self: center !important;
+    gap: 1px;
+    min-width: 0;
+    overflow: hidden;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat .chatNameContainer {
+    display: flex;
+    flex-direction: row;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 6px;
+    width: 100%;
+    min-width: 0;
+    font-size: 12.5px;
+    line-height: 1.35;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat .chatName {
+    display: block !important;
+    flex: 1 1 auto !important;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--sillycode-text-strong);
+    font-size: 12.5px;
+    font-weight: 500;
+    text-overflow: ellipsis;
+    white-space: nowrap !important;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat .chatName .characterName {
+    color: var(--sillycode-text-strong);
+    font-weight: 600;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat .chatName > span {
+    color: var(--sillycode-muted);
+    font-weight: 400;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat .chatDate {
+    flex: 0 0 auto;
+    margin-left: 2px;
+    color: var(--sillycode-faint);
+    font-size: 10.5px;
+    font-weight: 400;
+    white-space: nowrap;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat .chatMessageContainer {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat .chatMessage {
+    display: block !important;
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    color: var(--sillycode-muted);
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    -webkit-line-clamp: unset !important;
+    line-clamp: unset !important;
+    -webkit-box-orient: initial !important;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat .chatStats {
+    display: flex;
+    flex: 0 0 auto;
+    justify-content: flex-end;
+    align-self: center !important;
+    align-items: center;
+    gap: 4px;
+    color: var(--sillycode-faint) !important;
+    font-size: 10px;
+    line-height: 1.2;
+    white-space: nowrap;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat .chatStats .counterBlock {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat .chatStats .counterBlock::after {
+    content: "·";
+    margin: 0 1px;
+    color: var(--sillycode-faint) !important;
+    font-size: 10px !important;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat .chatStats i {
+    font-size: 9px !important;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat .chatActions {
+    display: none !important;
+    flex: none;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 2px;
+    margin-left: 2px;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat.is-actions-open .chatActions {
+    display: flex !important;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat .chatActions button {
+    display: grid !important;
+    place-items: center;
+    width: 27px !important;
+    min-width: 27px !important;
+    height: 30px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 3px !important;
+    background: transparent !important;
+    color: var(--sillycode-muted) !important;
+    box-shadow: none !important;
+    font-size: 11px !important;
+    cursor: pointer;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat .chatActions button:hover {
+    background: var(--sillycode-hover) !important;
+    color: var(--sillycode-text-strong) !important;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat .chatActions button.pinChat.active {
+    color: var(--sillycode-accent-bright) !important;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat .sillycode-recent-more {
+    box-sizing: border-box;
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 30px;
+    height: 30px;
+    margin: 0 0 0 1px;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--sillycode-muted);
+    font-family: var(--sillycode-ui);
+    font-size: 16px;
+    line-height: 1;
+    cursor: pointer;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat .sillycode-recent-more:hover {
+    background: var(--sillycode-hover);
+    color: var(--sillycode-text-strong);
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat .sillycode-recent-more:focus-visible {
+    outline: 2px solid var(--sillycode-accent-bright);
+    outline-offset: -2px;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat .recentChatPinned {
+    top: 4px;
+    left: 5px;
+    font-size: 8px;
+    opacity: 0.9;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .noRecentChat {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 96px;
+    padding: 24px 10px !important;
+    border-bottom: 1px solid var(--sillycode-border);
+    color: var(--sillycode-muted);
+    font-size: 12px;
+    line-height: 1.6;
+    text-align: center;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .noRecentChat i {
+    color: var(--sillycode-faint);
+    font-size: 15px;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .showMoreChats {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    align-self: stretch;
+    width: 100% !important;
+    min-height: 32px;
+    margin: 4px 0 0 !important;
+    padding: 4px !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    color: var(--sillycode-muted) !important;
+    font-size: 11px !important;
+    cursor: pointer;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .showMoreChats:hover {
+    background: var(--sillycode-hover) !important;
+    color: var(--sillycode-text-strong) !important;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-footer {
+    display: flex;
+    flex: none;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 15px;
+    margin-top: 20px;
+    padding-top: 12px;
+    border-top: 1px solid var(--sillycode-border);
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-footer .sillycode-welcome-footer-link {
+    display: inline-flex;
+    align-items: center;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: var(--sillycode-muted) !important;
+    box-shadow: none !important;
+    font-family: var(--sillycode-ui);
+    font-size: 10.5px;
+    line-height: 1.7;
+    text-decoration: none !important;
+    text-transform: none !important;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-footer .sillycode-welcome-footer-link:hover {
+    color: var(--sillycode-accent-bright) !important;
+    text-decoration: underline !important;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-footer .sillycode-welcome-footer-link i {
+    margin-right: 4px;
+    font-size: 10px;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-footer .sillycode-welcome-footer-link span {
+    display: inline !important;
+}
+
+body.sillycode-theme .sillycode-welcome-term-line {
+    display: none;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-term-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 10px;
+    min-height: 28px;
+    padding: 4px 0 6px;
+    font-family: var(--sillycode-mono);
+    font-size: 11.5px;
+    line-height: 1.8;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-term-ps {
+    color: var(--sillycode-accent-bright);
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-welcome-term-hint {
+    color: var(--sillycode-muted);
+}
+
+body.sillycode-theme.sillycode-welcome .sillycode-term-head,
+body.sillycode-theme.sillycode-welcome .sillycode-term-log,
+body.sillycode-theme.sillycode-welcome #send_form {
+    display: none !important;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat:hover .chatActions {
+        display: flex !important;
+    }
+
+    body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat:hover .sillycode-recent-more {
+        display: none;
+    }
+}
+
+@media screen and (min-width: 769px) {
+    body.sillycode-theme.sillycode-welcome .sillycode-welcome-shell {
+        padding: clamp(26px, 4.2vh, 42px) 38px 16px;
+    }
+
+    body.sillycode-theme.sillycode-welcome .sillycode-welcome-hero {
+        gap: 24px;
+        margin-bottom: 24px;
+        padding-bottom: 18px;
+    }
+
+    body.sillycode-theme.sillycode-welcome .sillycode-welcome-title {
+        margin-bottom: 8px;
+        font-size: clamp(27px, 2.35vw, 32px);
+    }
+
+    body.sillycode-theme.sillycode-welcome .sillycode-welcome-subtitle {
+        font-size: 13.5px;
+    }
+
+    body.sillycode-theme.sillycode-welcome .sillycode-welcome-watermark {
+        font-size: 58px;
+        opacity: 0.13;
+    }
+
+    body.sillycode-theme.sillycode-welcome .sillycode-welcome-columns {
+        grid-template-columns: minmax(220px, 0.75fr) minmax(0, 1.5fr);
+        align-content: start;
+        align-items: start;
+        gap: 42px;
+    }
+
+    body.sillycode-theme.sillycode-welcome .sillycode-welcome-start {
+        order: 1;
+    }
+
+    body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent {
+        order: 2;
+    }
+
+    body.sillycode-theme.sillycode-welcome .sillycode-welcome-section-title {
+        margin-bottom: 10px;
+    }
+
+    body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent-head {
+        margin-bottom: 2px;
+    }
+
+    body.sillycode-theme.sillycode-welcome .sillycode-welcome-footer {
+        margin-top: auto;
+        padding-top: 14px;
+    }
+}
+
+@media screen and (max-width: 430px) {
+    body.sillycode-theme.sillycode-welcome .sillycode-welcome-title {
+        font-size: 24px;
+    }
+
+    body.sillycode-theme.sillycode-welcome .sillycode-welcome-watermark {
+        font-size: 34px;
+    }
+
+    body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat .sillycode-recent-more {
+        width: 34px;
+        height: 36px;
+    }
+
+    body.sillycode-theme.sillycode-welcome .sillycode-welcome-recent .recentChatList .recentChat .chatActions button {
+        width: 32px !important;
+        min-width: 32px !important;
+        height: 36px !important;
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* v0.9.0 — borderless interface                                      */
+/* ------------------------------------------------------------------ */
+
+/*
+ * SillyCode chrome, native drawers / popups / menus and welcome surfaces
+ * are flat: no lines between regions, no input outlines, no card borders.
+ * Form indicators (checkbox / radio / range) keep their native outline.
+ */
+body.sillycode-theme :is(#top-settings-holder, #sheld, #sillycode-explorer, #sillycode-activity, #sillycode-statusbar, #sillycode-moremenu, #sillycode-topmenu, #sillycode-quickpick, #sillycode-statusview, dialog, .drawer, .popup, .toast),
+body.sillycode-theme :is(#top-settings-holder, #sheld, #sillycode-explorer, #sillycode-activity, #sillycode-statusbar, #sillycode-moremenu, #sillycode-topmenu, #sillycode-quickpick, #sillycode-statusview, dialog, .drawer, .popup, .toast) :not(input):not(select):not(textarea) {
+    border: 0 !important;
+}
+
+body.sillycode-theme input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+body.sillycode-theme textarea,
+body.sillycode-theme select,
+body.sillycode-theme .menu_button,
+body.sillycode-theme .popup-input,
+body.sillycode-theme .text_pole {
+    border-color: transparent !important;
+    border-width: 0 !important;
+    box-shadow: none !important;
+}
+
+body.sillycode-theme .drawer-content,
+body.sillycode-theme .drawer-content *,
+body.sillycode-theme dialog,
+body.sillycode-theme dialog *,
+body.sillycode-theme .popup,
+body.sillycode-theme .popup * {
+    box-shadow: none !important;
+    text-shadow: none !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* v0.9.0 — VS Code shell palette restored; weBlog for native panels  */
+/* ------------------------------------------------------------------ */
+
+/*
+ * Keep the homepage, editor, terminal and status bar as VS Code blue / warm
+ * paper (Light+) and VS Code dark (Dark+). The weBlog reference applies to
+ * SillyTavern's native drawers / popups / presets / API settings (the
+ * --SmartTheme* set below), not to the outer editor shell.
+ */
+body.sillycode-theme[data-sillycode-theme="light"] {
+    --sillycode-bg: #fbfaf7;
+    --sillycode-title: #f0efec;
+    --sillycode-chrome: #f0efec;
+    --sillycode-side: #f0efec;
+    --sillycode-activity: #f0efec;
+    --sillycode-panel: #f3f2ef;
+    --sillycode-input-bg: #ffffff;
+    --sillycode-border: transparent;
+    --sillycode-border-strong: transparent;
+    --sillycode-text: #2f2f2f;
+    --sillycode-text-strong: #1f1f1f;
+    --sillycode-muted: #6b6b6b;
+    --sillycode-faint: #8a8a8a;
+    --sillycode-lineno: #8a8a8a;
+    --sillycode-heading: #005fb8;
+    --sillycode-link: #005fb8;
+    --sillycode-accent: #007acc;
+    --sillycode-accent-bright: #007acc;
+    --sillycode-logo: #007acc;
+    --sillycode-keyword: #005fb8;
+    --sillycode-cyan: #0451a5;
+    --sillycode-orange: #a31515;
+    --sillycode-green: #5a7d5a;
+    --sillycode-yellow: #795e26;
+    --sillycode-purple: #af00db;
+    --sillycode-amber: #bf8803;
+    --sillycode-red: #c72e2e;
+    --sillycode-user-text: #2e7d32;
+    --sillycode-quote: #9a4d22;
+    --sillycode-diff: #2ea043;
+    --sillycode-diff-bg: #eaf7ec;
+    --sillycode-diff-text: #1c4b24;
+    --sillycode-strong: #1f1f1f;
+    --sillycode-blockquote-bg: #f1f6ec;
+    --sillycode-blockquote-border: transparent;
+    --sillycode-code-bg: #f4f2ed;
+    --sillycode-code-border: transparent;
+    --sillycode-code-text: #2f2f2f;
+    --sillycode-inline-code-bg: rgba(154, 77, 34, 0.09);
+    --sillycode-inline-code-text: #9a4d22;
+    --sillycode-selected: #e4e8e1;
+    --sillycode-selected-border: transparent;
+    --sillycode-hover: #e8e6e1;
+    --sillycode-tab-active-bg: #fbfaf7;
+    --sillycode-placeholder: #8a8a8a;
+    --sillycode-scrollbar: #cbc7bf;
+    --sillycode-scrollbar-hover: #b2ada4;
+    --sillycode-shadow: rgba(50, 45, 35, 0.14);
+    --sillycode-backdrop: rgba(40, 38, 32, 0.30);
+    --sillycode-popover-bg: #fbfaf7;
+    --sillycode-popover-border: transparent;
+    --sillycode-icon: #6b6b6b;
+    --sillycode-icon-active: #2f2f2f;
+    --sillycode-status-bg: #007acc;
+    --sillycode-status-fg: #ffffff;
+    --sillycode-status-hover: rgba(255, 255, 255, 0.16);
+    --sillycode-tag-bg: #e3e0da;
+    --sillycode-tag-fg: #5c5c5c;
+    --sillycode-tag-orange-bg: #f3e4cb;
+    --sillycode-tag-orange-fg: #8a5510;
+    --sillycode-badge-bg: #e3e0da;
+    --sillycode-badge-fg: #a03a2a;
+    --sillycode-ficon-md: #2f7fa3;
+    --sillycode-ficon-yaml: #8a6d1f;
+    --sillycode-ficon-json: #8a6d1f;
+    --sillycode-ficon-lore: #4e7a4f;
+    --sillycode-ficon-ext: #8e44ad;
+    --sillycode-ficon-folder: #9a7b3f;
+    --sillycode-minimap-text: #86a6c0;
+    --sillycode-minimap-user: #8fbc99;
+    --sillycode-minimap-add: #2ea043;
+    --sillycode-minimap-viewport: rgba(0, 0, 0, 0.018);
+    --sillycode-minimap-viewport-border: transparent;
+    --sillycode-meta: #8a8a8a;
+
+    /* Native panels: weBlog surfaces (#ffffff / #f5f6f7) and orange accents. */
+    --SmartThemeBodyColor: #1f1f1f;
+    --SmartThemeEmColor: #9a9a9a;
+    --SmartThemeUnderlineColor: #ff8200;
+    --SmartThemeQuoteColor: #9a9a9a;
+    --SmartThemeBlurTintColor: #ffffff;
+    --SmartThemeChatTintColor: #f5f6f7;
+    --SmartThemeBorderColor: transparent;
+    --SmartThemeShadowColor: rgba(31, 31, 31, 0.08);
+    --interactable-outline-color: #ff8200;
+    --interactable-outline-color-faint: rgba(255, 130, 0, 0.35);
+    --black30a: #f5f6f7;
+    --black50a: #f0f0f0;
+    --black70a: rgba(0, 0, 0, 0.45);
+    --grey5020a: #f0f0f0;
+    --grey30a: #f5f6f7;
+    --grey7070a: rgba(75, 75, 75, 0.7);
+    --white20a: rgba(0, 0, 0, 0.07);
+    --white30a: rgba(0, 0, 0, 0.10);
+    --white50a: rgba(0, 0, 0, 0.22);
+    --white60a: rgba(0, 0, 0, 0.32);
+    --crimson70a: rgba(196, 54, 54, 0.14);
+    --crimson-hover: rgba(196, 54, 54, 0.22);
+    --okGreen70a: rgba(46, 125, 50, 0.14);
+}
+
+body.sillycode-theme[data-sillycode-theme="dark"] {
+    --sillycode-bg: #1e1e1e;
+    --sillycode-title: #252526;
+    --sillycode-chrome: #252526;
+    --sillycode-side: #252526;
+    --sillycode-activity: #252526;
+    --sillycode-panel: #181818;
+    --sillycode-input-bg: #1e1e1e;
+    --sillycode-border: transparent;
+    --sillycode-border-strong: transparent;
+    --sillycode-text: #cccccc;
+    --sillycode-text-strong: #e7e7e7;
+    --sillycode-muted: #8b8b8b;
+    --sillycode-faint: #6e7681;
+    --sillycode-lineno: #5d6570;
+    --sillycode-heading: #569cd6;
+    --sillycode-link: #4fc1ff;
+    --sillycode-accent: #007acc;
+    --sillycode-accent-bright: #4fc1ff;
+    --sillycode-logo: #3794ff;
+    --sillycode-keyword: #569cd6;
+    --sillycode-cyan: #9cdcfe;
+    --sillycode-orange: #ce9178;
+    --sillycode-green: #6a9955;
+    --sillycode-yellow: #dcdcaa;
+    --sillycode-purple: #c586c0;
+    --sillycode-amber: #e2c08d;
+    --sillycode-red: #f14c4c;
+    --sillycode-user-text: #9dbe8a;
+    --sillycode-quote: #8fbc7a;
+    --sillycode-diff: #2ea043;
+    --sillycode-diff-bg: rgba(46, 160, 67, 0.075);
+    --sillycode-diff-text: #e2a887;
+    --sillycode-strong: #e5cf8d;
+    --sillycode-blockquote-bg: rgba(106, 153, 85, 0.08);
+    --sillycode-blockquote-border: transparent;
+    --sillycode-code-bg: #161616;
+    --sillycode-code-border: transparent;
+    --sillycode-code-text: #d4d4d4;
+    --sillycode-inline-code-bg: rgba(255, 255, 255, 0.055);
+    --sillycode-inline-code-text: #ce9178;
+    --sillycode-selected: #37373d;
+    --sillycode-selected-border: transparent;
+    --sillycode-hover: #2a2d2e;
+    --sillycode-tab-active-bg: #1e1e1e;
+    --sillycode-placeholder: #6e7681;
+    --sillycode-scrollbar: #424242;
+    --sillycode-scrollbar-hover: #5a5a5a;
+    --sillycode-shadow: rgba(0, 0, 0, 0.35);
+    --sillycode-backdrop: rgba(0, 0, 0, 0.45);
+    --sillycode-popover-bg: #252526;
+    --sillycode-popover-border: transparent;
+    --sillycode-icon: #b8b8b8;
+    --sillycode-icon-active: #ffffff;
+    --sillycode-status-bg: #007acc;
+    --sillycode-status-fg: #ffffff;
+    --sillycode-status-hover: rgba(255, 255, 255, 0.16);
+    --sillycode-tag-bg: #37373d;
+    --sillycode-tag-fg: #b9b9b9;
+    --sillycode-tag-orange-bg: #614316;
+    --sillycode-tag-orange-fg: #f3c88a;
+    --sillycode-badge-bg: #363636;
+    --sillycode-badge-fg: #f48771;
+    --sillycode-ficon-md: #519aba;
+    --sillycode-ficon-yaml: #cba642;
+    --sillycode-ficon-json: #d4bb6a;
+    --sillycode-ficon-lore: #a9d3a0;
+    --sillycode-ficon-ext: #c586c0;
+    --sillycode-ficon-folder: #dcb67a;
+    --sillycode-minimap-text: rgba(156, 220, 254, 0.32);
+    --sillycode-minimap-user: rgba(157, 190, 138, 0.36);
+    --sillycode-minimap-add: rgba(46, 160, 67, 0.85);
+    --sillycode-minimap-viewport: rgba(255, 255, 255, 0.025);
+    --sillycode-minimap-viewport-border: transparent;
+    --sillycode-meta: #8a8a8a;
+
+    --SmartThemeBodyColor: #cccccc;
+    --SmartThemeEmColor: #9d9d9d;
+    --SmartThemeUnderlineColor: #4fc1ff;
+    --SmartThemeQuoteColor: #ce9178;
+    --SmartThemeBlurTintColor: #252526;
+    --SmartThemeChatTintColor: #1e1e1e;
+    --SmartThemeBorderColor: transparent;
+    --SmartThemeShadowColor: rgba(0, 0, 0, 0.35);
+    --interactable-outline-color: #4fc1ff;
+    --interactable-outline-color-faint: rgba(79, 193, 255, 0.35);
+}
+
+/* ------------------------------------------------------------------ */
+/* v0.9.1 — no shadows / blur; mobile minimap hidden; light controls  */
+/* ------------------------------------------------------------------ */
+
+/* Flat UI: no drop shadows, text shadows, filters or backdrop blur. */
+body.sillycode-theme * {
+    box-shadow: none !important;
+    text-shadow: none !important;
+    filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+}
+
+/* The minimap is an editor-only affordance; phones get the full chat width. */
+@media screen and (max-width: 768px) {
+    body.sillycode-theme #sheld {
+        grid-template-columns: minmax(0, 1fr);
+        grid-template-areas:
+            "tabs"
+            "crumb"
+            "chat"
+            "terminal";
+    }
+
+    body.sillycode-theme .sillycode-minimap {
+        display: none !important;
+    }
+}
+
+/*
+ * Light+ native panels: flatten the native gradient headers and prompt-list
+ * icons into one pale-gray family; ranges become light tracks with a light
+ * thumb; checkboxes / radios become outline-only with a gray tick. Native
+ * controls in Dark+ keep their dark surface and remain readable.
+ */
+body.sillycode-theme[data-sillycode-theme="light"] :is(
+    .standoutHeader,
+    #extensions_settings .inline-drawer-toggle.inline-drawer-header,
+    #extensions_settings2 .inline-drawer-toggle.inline-drawer-header,
+    #user-settings-block h4
+) {
+    background-image: none !important;
+    background-color: #e5e5e5 !important;
+    color: #1f1f1f !important;
+}
+
+body.sillycode-theme[data-sillycode-theme="light"] :is(
+    .standoutHeader,
+    #extensions_settings .inline-drawer-toggle.inline-drawer-header,
+    #extensions_settings2 .inline-drawer-toggle.inline-drawer-header,
+    #user-settings-block h4
+) .inline-drawer-icon {
+    color: #9a9a9a !important;
+}
+
+body.sillycode-theme[data-sillycode-theme="light"] #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt .drag-handle,
+body.sillycode-theme[data-sillycode-theme="light"] #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt .prompt-manager-edit-action,
+body.sillycode-theme[data-sillycode-theme="light"] #completion_prompt_manager #completion_prompt_manager_list .completion_prompt_manager_prompt .prompt-manager-toggle-action {
+    color: #c2c2c2 !important;
+    opacity: 1 !important;
+    filter: none !important;
+}
+
+body.sillycode-theme[data-sillycode-theme="light"] :is(.drawer-content, dialog, .popup) hr {
+    display: none !important;
+}
+
+body.sillycode-theme[data-sillycode-theme="light"] input[type="checkbox"] {
+    outline: none !important;
+    border: 1px solid #b5b5b5 !important;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    filter: none !important;
+}
+
+body.sillycode-theme[data-sillycode-theme="light"] input[type="checkbox"]::before {
+    box-shadow: inset 1em 1em #9a9a9a !important;
+}
+
+body.sillycode-theme[data-sillycode-theme="light"] input[type="radio"] {
+    -webkit-appearance: none;
+    appearance: none;
+    display: grid;
+    place-content: center;
+    flex-shrink: 0;
+    width: var(--mainFontSize);
+    height: var(--mainFontSize);
+    margin: 0;
+    border: 1px solid #b5b5b5 !important;
+    border-radius: 50%;
+    outline: none;
+    background-color: transparent !important;
+    box-shadow: none !important;
+    cursor: pointer;
+}
+
+body.sillycode-theme[data-sillycode-theme="light"] input[type="radio"]::before {
+    content: "";
+    width: 0.5em;
+    height: 0.5em;
+    border-radius: 50%;
+    background: #9a9a9a;
+    transform: scale(0);
+}
+
+body.sillycode-theme[data-sillycode-theme="light"] input[type="radio"]:checked::before {
+    transform: scale(1);
+}
+
+body.sillycode-theme[data-sillycode-theme="light"] input[type="checkbox"]:focus-visible,
+body.sillycode-theme[data-sillycode-theme="light"] input[type="radio"]:focus-visible {
+    outline: 1px solid #ff8200 !important;
+    outline-offset: 1px;
+}
+
+body.sillycode-theme[data-sillycode-theme="light"] input[type="range"],
+body.sillycode-theme[data-sillycode-theme="light"] .neo-range-slider {
+    background: #d9d9d9 !important;
+    background-image: none !important;
+    border: 0 !important;
+    box-shadow: none !important;
+    filter: none !important;
+}
+
+body.sillycode-theme[data-sillycode-theme="light"] input[type="range"]::-webkit-slider-thumb,
+body.sillycode-theme[data-sillycode-theme="light"] .neo-range-slider::-webkit-slider-thumb {
+    background: #c2c2c2 !important;
+    border: 2px solid #f5f6f7 !important;
+    box-shadow: none !important;
+}
+
+body.sillycode-theme[data-sillycode-theme="light"] input[type="range"]::-moz-range-track,
+body.sillycode-theme[data-sillycode-theme="light"] .neo-range-slider::-moz-range-track {
+    background: #d9d9d9 !important;
+    border: 0 !important;
+}
+
+body.sillycode-theme[data-sillycode-theme="light"] input[type="range"]::-moz-range-thumb,
+body.sillycode-theme[data-sillycode-theme="light"] .neo-range-slider::-moz-range-thumb {
+    background: #c2c2c2 !important;
+    border: 2px solid #f5f6f7 !important;
+    box-shadow: none !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* v0.9.2 — latest AI: name row only; native swipe controls hidden    */
+/* ------------------------------------------------------------------ */
+
+/*
+ * The theme-owned version comment below the last message is now the only
+ * visible swipe control. It still clicks the native arrows programmatically,
+ * so hide their counter / arrow UI to remove the duplicate "2/3 >" control.
+ */
+body.sillycode-theme #chat .swipe_left,
+body.sillycode-theme #chat .swipe_right,
+body.sillycode-theme #chat .swipes-counter {
+    display: none !important;
+}
+
+/* ------------------------------------------------------------------ */
+/* v0.9.3 — long tab titles truncate before the close button          */
+/* ------------------------------------------------------------------ */
+
+@media screen and (max-width: 768px) {
+    body.sillycode-theme .sillycode-tab {
+        max-width: 128px;
+    }
+}
