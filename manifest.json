@@ -6,7 +6,7 @@
   "js": "index.js",
   "css": "style.css",
   "author": "lliysp",
-  "version": "0.9.3",
+  "version": "0.9.4",
   "minimum_client_version": "1.20.1",
   "auto_update": false,
   "hooks": {

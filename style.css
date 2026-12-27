@@ -3725,3 +3725,52 @@ body.sillycode-theme #chat .swipes-counter {
         max-width: 128px;
     }
 }
+
+/* ------------------------------------------------------------------ */
+/* v0.9.4 — composer color, drawer/menu close, mobile bottom fit      */
+/* ------------------------------------------------------------------ */
+
+/*
+ * Native toggle-dependent.css keeps #send_form white with !important when
+ * the user has blur disabled (SillyCode always is). Match the terminal panel
+ * so the input row, prompt, icons and terminal log share one surface color.
+ */
+body.sillycode-theme #send_form,
+body.sillycode-theme.no-blur #send_form {
+    border: 0 !important;
+    border-radius: 0 !important;
+    background-color: var(--sillycode-panel) !important;
+    background-image: none !important;
+    box-shadow: none !important;
+}
+
+/* Keep the send / stop glyphs in the intended accent color; the generic
+   rightSendForm rule above is more specific than the plain #send_but rule. */
+body.sillycode-theme #rightSendForm > #send_but {
+    color: var(--sillycode-accent-bright);
+    opacity: 0.95;
+}
+
+body.sillycode-theme #rightSendForm > #mes_stop {
+    color: var(--sillycode-red);
+    opacity: 0.95;
+}
+
+/* A full-viewport hit layer closes the more menu anywhere, including above
+   full-screen native drawers whose own handlers may stop click propagation. */
+body.sillycode-theme.sillycode-more-open::after {
+    position: fixed;
+    inset: 0;
+    z-index: 5210;
+    content: "";
+}
+
+/* On phones native drawers end three pixels above the viewport bottom, so
+   their last rows sit behind SillyCode's fixed status bar. Keep them above
+   it and let their existing scroll container reveal the final rows. */
+@media screen and (max-width: 768px) {
+    body.sillycode-theme .drawer-content.openDrawer {
+        max-height: calc(100vh - var(--sillycode-titlebar-h) - var(--sillycode-status-h) - var(--sillycode-safe-bottom)) !important;
+        max-height: calc(100dvh - var(--sillycode-titlebar-h) - var(--sillycode-status-h) - var(--sillycode-safe-bottom)) !important;
+    }
+}

@@ -1,5 +1,5 @@
 /**
- * SillyCode v0.9.3.
+ * SillyCode v0.9.4.
  * Mobile-first editor shell for SillyTavern 1.20.x.
  *
  * The theme never rewrites message data. It reads the public context API,
@@ -13,7 +13,7 @@ const COLOR_THEMES = ['light', 'dark'];
 const DEFAULT_COLOR_THEME = 'light';
 const VERSION_BRAND = 'SillyCode';
 const HOME_BRAND = 'sillyCode';
-const APP_VERSION = '0.9.3';
+const APP_VERSION = '0.9.4';
 const LOGO_PATH = 'M23.15 2.587L18.21.21a1.494 1.494 0 0 0-1.705.29l-9.46 8.63-4.12-3.128a.999.999 0 0 0-1.276.057L.327 7.261A1 1 0 0 0 .326 8.74L3.899 12 .326 15.26a1 1 0 0 0 .001 1.479L1.65 17.94a.999.999 0 0 0 1.276.057l4.12-3.128 9.46 8.63a1.492 1.492 0 0 0 1.704.29l4.942-2.377A1.5 1.5 0 0 0 24 20.06V3.939a1.5 1.5 0 0 0-.85-1.352zm-5.146 14.861L10.826 12l7.178-5.448v10.896z';
 
 const NATIVE_DRAWERS = {
@@ -271,6 +271,8 @@ function createUi() {
         qpItems: [],
         activeMenu: null,
         moreMenuOpen: false,
+        pointerDownOpenDrawers: null,
+        pointerSnapshotTimer: 0,
         statusViewOpen: false,
         terminalCollapsed: false,
         resizeRaf: 0,
@@ -1147,13 +1149,46 @@ function getDrawerToggle(drawer) {
     return drawer?.querySelector(':scope > .drawer-toggle') ?? null;
 }
 
+function getOpenNativeDrawerContent() {
+    return [...document.querySelectorAll('.drawer-content.openDrawer')]
+        .filter(content => content.getBoundingClientRect().height > 10);
+}
+
+function closeOpenNativeDrawers() {
+    for (const content of getOpenNativeDrawerContent()) {
+        const toggle = content.parentElement?.querySelector(':scope > .drawer-toggle');
+        if (toggle instanceof HTMLElement) toggle.click();
+    }
+}
+
+function rememberNativeDrawersAtPointerDown() {
+    if (!ui) return;
+    ui.pointerDownOpenDrawers = new Set(
+        getOpenNativeDrawerContent().map(content => content.id).filter(Boolean),
+    );
+    clearTimeout(ui.pointerSnapshotTimer);
+    ui.pointerSnapshotTimer = setTimeout(() => {
+        if (!ui) return;
+        ui.pointerSnapshotTimer = 0;
+        ui.pointerDownOpenDrawers = null;
+    }, 3000);
+}
+
 function openNativeDrawer(key) {
     const entry = NATIVE_DRAWERS[key];
     if (!entry) return;
     closeExplorerOnMobile();
     const drawer = document.querySelector(entry.selector);
     const content = getDrawerContent(drawer);
-    if (!content?.classList.contains('openDrawer')) getDrawerToggle(drawer)?.click();
+    if (!content) return;
+    const toggle = getDrawerToggle(drawer);
+    if (!toggle) return;
+    const isOpen = content.classList.contains('openDrawer');
+    // Native SillyTavern closes an open drawer on pointer-up when the press
+    // lands on our titlebar / activity bar. In that case the drawer was open
+    // for this gesture, so do not immediately reopen it from the click.
+    const wasOpenAtPointerDown = !!(content.id && ui?.pointerDownOpenDrawers?.has(content.id));
+    if (isOpen || !wasOpenAtPointerDown) toggle.click();
 }
 
 function openCharacterSearch() {
@@ -1645,9 +1680,21 @@ function toggleTerminal() {
 function toggleMoreMenu() {
     if (!ui) return;
     closeTopMenu();
+    if (!ui.moreMenuOpen) {
+        const openDrawers = getOpenNativeDrawerContent();
+        const hadOpenDrawerAtPointerDown = !!ui.pointerDownOpenDrawers?.size;
+        if (openDrawers.length || hadOpenDrawerAtPointerDown) {
+            closeOpenNativeDrawers();
+            ui.pointerDownOpenDrawers = null;
+            clearTimeout(ui.pointerSnapshotTimer);
+            ui.pointerSnapshotTimer = 0;
+            return;
+        }
+    }
     ui.moreMenuOpen = !ui.moreMenuOpen;
     setHidden(ui.els.moreMenu, !ui.moreMenuOpen);
     setAttr(ui.els.actionMore, 'aria-expanded', String(ui.moreMenuOpen));
+    document.body.classList.toggle('sillycode-more-open', ui.moreMenuOpen);
 }
 
 function closeMoreMenu() {
@@ -1655,6 +1702,7 @@ function closeMoreMenu() {
     ui.moreMenuOpen = false;
     setHidden(ui.els.moreMenu, true);
     setAttr(ui.els.actionMore, 'aria-expanded', 'false');
+    document.body.classList.remove('sillycode-more-open');
 }
 
 function toggleTopMenu(key, button) {
@@ -2986,6 +3034,10 @@ function handleDocumentKeydown(event) {
             closeStatusView();
             return;
         }
+        if (getOpenNativeDrawerContent().length) {
+            closeOpenNativeDrawers();
+            return;
+        }
         if (isMobileLayout() && document.body.classList.contains('sillycode-explorer-open')) {
             document.body.classList.remove('sillycode-explorer-open');
             updateExplorerAria();
@@ -3071,6 +3123,12 @@ function bindDom(ctx) {
     window.addEventListener('resize', onResize, { passive: true });
     ui.domListeners.push([window, 'resize', onResize, { passive: true }]);
 
+    // Native drawers close on pointer-up when the press is outside them. Keep
+    // a snapshot so our click handler can distinguish closing an open drawer
+    // from opening a fresh one on the same gesture.
+    window.addEventListener('pointerdown', rememberNativeDrawersAtPointerDown, true);
+    ui.domListeners.push([window, 'pointerdown', rememberNativeDrawersAtPointerDown, true]);
+
     const onClick = event => handleDocumentClick(event);
     document.addEventListener('click', onClick);
     ui.domListeners.push([document, 'click', onClick]);
@@ -3118,6 +3176,7 @@ function dispose() {
     if (current.rafId) cancelAnimationFrame(current.rafId);
     if (current.tokenTimer) clearTimeout(current.tokenTimer);
     if (current.watchTimer) clearTimeout(current.watchTimer);
+    if (current.pointerSnapshotTimer) clearTimeout(current.pointerSnapshotTimer);
     if (current.explorerTimer) clearTimeout(current.explorerTimer);
     if (current.explorerRaf) cancelAnimationFrame(current.explorerRaf);
     if (current.minimapRaf) cancelAnimationFrame(current.minimapRaf);
@@ -3160,6 +3219,7 @@ function dispose() {
         'sillycode-explorer-collapsed',
         'sillycode-terminal-collapsed',
         'sillycode-quickpick-open',
+        'sillycode-more-open',
         'sillycode-statusview-open',
         'sillycode-welcome',
     ]) {
