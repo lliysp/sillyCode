@@ -2,6 +2,8 @@
 
 ![sillyCode — 给 SillyTavern 换上的 VS Code 外壳](docs/showcase.png)
 
+*展示图中的蓝色主文本 / 红色引用文本来自 SillyTavern「主要文本 / 引用文本」颜色设置示例；主题默认色没有改动。下方聊天预览同样使用这套示例配色。*
+
 把 SillyTavern 做成 VS Code 的样子。桌面和手机共用一套 IDE 外壳：聊天记录是打开的编辑器标签，输入区是终端，状态栏和资源管理器都来自真实的 SillyTavern 数据。
 
 **Light+ / Dark+** · **桌面 + 手机** · **SillyTavern 1.20.1+** · 无构建步骤
