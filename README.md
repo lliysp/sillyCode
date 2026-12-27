@@ -64,6 +64,16 @@ git clone https://github.com/lliysp/sillyCode.git SillyCode
 - `manifest.json` 的 `auto_update` 为 `false`；更新时直接在扩展目录执行 `git pull`。
 - 预览中的 Seraphina / 沈砚秋、聊天消息和世界书 Eldoria 全部是合成测试数据，不包含真实用户数据。
 
+### 酒馆助手全局脚本版（可选）
+
+SillyCode 也可以作为 [酒馆助手（JS-Slash-Runner）](https://github.com/N0VI028/JS-Slash-Runner) 的**全局脚本**运行，不必保留 SillyCode 第三方扩展：
+
+1. 先安装并启用酒馆助手。
+2. 在 SillyTavern 扩展管理中停用 SillyCode 扩展（两个版本不要同时启用；同时启用时全局脚本会跳过挂载）。
+3. 打开「酒馆助手 → 脚本库 → 全局脚本」，导入 [`tavern-helper/SillyCode.global.json`](tavern-helper/SillyCode.global.json) 并启用，然后刷新 SillyTavern。
+
+全局脚本是自包含的：`index.js`、`style.css` 和中文词条都打包在 JSON 里，不额外请求 CDN。关闭脚本会通过 `pagehide` 清理界面、事件和注入的样式；禁用后可以再次启用。要更新脚本时，修改源文件后运行 `node tools/build-tavern-helper.mjs` 重新生成。
+
 ## 预览
 
 展示图见页首；更多 Light+ / Dark+ 截图在 [`docs/`](docs/)：
@@ -90,6 +100,8 @@ style.css         全部样式与 Light+ / Dark+ 变量
 manifest.json     SillyTavern 扩展清单
 i18n/zh-cn.json   简体中文界面词条
 docs/             预览截图与展示图
+tavern-helper/    酒馆助手全局脚本（SillyCode.global.json / SillyCode.global.js）
+tools/            全局脚本构建脚本
 ```
 
 没有依赖安装和构建步骤；修改源文件后刷新 SillyTavern 即可加载。

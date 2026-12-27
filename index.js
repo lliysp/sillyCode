@@ -1,5 +1,5 @@
 /**
- * SillyCode v0.9.6.
+ * SillyCode v0.9.7.
  * Mobile-first editor shell for SillyTavern 1.20.x.
  *
  * The theme never rewrites message data. It reads the public context API,
@@ -13,7 +13,7 @@ const COLOR_THEMES = ['light', 'dark'];
 const DEFAULT_COLOR_THEME = 'light';
 const VERSION_BRAND = 'SillyCode';
 const HOME_BRAND = 'sillyCode';
-const APP_VERSION = '0.9.6';
+const APP_VERSION = '0.9.7';
 const LOGO_PATH = 'M23.15 2.587L18.21.21a1.494 1.494 0 0 0-1.705.29l-9.46 8.63-4.12-3.128a.999.999 0 0 0-1.276.057L.327 7.261A1 1 0 0 0 .326 8.74L3.899 12 .326 15.26a1 1 0 0 0 .001 1.479L1.65 17.94a.999.999 0 0 0 1.276.057l4.12-3.128 9.46 8.63a1.492 1.492 0 0 0 1.704.29l4.942-2.377A1.5 1.5 0 0 0 24 20.06V3.939a1.5 1.5 0 0 0-.85-1.352zm-5.146 14.861L10.826 12l7.178-5.448v10.896z';
 
 const NATIVE_DRAWERS = {
@@ -239,6 +239,7 @@ function createUi() {
         tokens: undefined,
         latest: null,
         lastChatId: undefined,
+        chatScrollTarget: null,
         generating: false,
         justStopped: false,
         genStartFloor: 0,
@@ -1560,6 +1561,25 @@ function renderVersionRow() {
     }
 }
 
+function settleChatAtLatest(ctx) {
+    if (!ui?.chatScrollTarget) return;
+    const chatId = ctx.getCurrentChatId?.() || '';
+    if (!chatId || chatId !== ui.chatScrollTarget) {
+        ui.chatScrollTarget = null;
+        return;
+    }
+    const chat = document.querySelector('#chat');
+    if (!chat) return;
+    const messageNodes = chat.querySelectorAll(':scope > .mes');
+    const lastMessage = messageNodes[messageNodes.length - 1];
+    if (!lastMessage) return;
+    const lastMessageId = Number(lastMessage.getAttribute('mesid'));
+    const lastChatIndex = Array.isArray(ctx.chat) && ctx.chat.length ? ctx.chat.length - 1 : -1;
+    if (lastChatIndex < 0 || lastMessageId !== lastChatIndex) return;
+    chat.scrollTop = chat.scrollHeight;
+    ui.chatScrollTarget = null;
+}
+
 /*
  * The native hamburger and wand menus only need to belong to #leftSendForm by
  * default. Moving the same nodes keeps their original handlers and Popper
@@ -2790,6 +2810,7 @@ function sync() {
     }
 
     renderVersionRow();
+    settleChatAtLatest(ctx);
     if (ui.statusViewOpen) renderStatusView();
     scheduleMinimapRender();
 }
@@ -2804,8 +2825,15 @@ function handleMessageChanged() {
     scheduleTokenCount();
 }
 
-function handleChatChanged() {
+function handleChatChanged(type) {
     if (!ui) return;
+    const ctx = getCtx();
+    if (type === ctx.eventTypes.CHAT_CHANGED
+        || type === ctx.eventTypes.CHAT_LOADED
+        || type === ctx.eventTypes.CHAT_CREATED) {
+        const chatId = ctx.getCurrentChatId?.() || '';
+        ui.chatScrollTarget = chatId || null;
+    }
     ui.lastChatId = undefined;
     ui.latest = null;
     ui.term = { kind: 'opened' };
@@ -2824,6 +2852,8 @@ function handleConfigChanged() {
 
 function handleReady() {
     if (!ui) return;
+    const chatId = getCtx().getCurrentChatId?.() || '';
+    if (chatId) ui.chatScrollTarget = chatId;
     syncUserMainTextColor();
     scheduleSync();
     scheduleTokenCount(150);
@@ -3138,7 +3168,7 @@ function bindEvents(ctx) {
         types.CHAT_DELETED,
         types.CHAT_RENAMED,
     ];
-    for (const type of chatEvents) addEvent(ctx, type, handleChatChanged);
+    for (const type of chatEvents) addEvent(ctx, type, () => handleChatChanged(type));
 
     const configEvents = [
         types.PRESET_CHANGED,
@@ -3214,6 +3244,7 @@ function bindDom(ctx) {
 
 function mount() {
     if (ui) return;
+    if (document.querySelector('#sillycode-titlebar')) return;
     const ctx = getCtx();
     const els = buildDom();
     if (!els) return;
