@@ -1092,7 +1092,11 @@ body.sillycode-theme #chat .mes_text blockquote {
     padding: 4px 10px;
     border-left: 2px solid var(--sillycode-blockquote-border);
     background: var(--sillycode-blockquote-bg);
-    color: var(--sillycode-quote);
+    color: var(--SmartThemeQuoteColor);
+}
+
+body.sillycode-theme #chat .mes_text blockquote strong {
+    color: inherit;
 }
 
 body.sillycode-theme #chat .mes_text strong {
@@ -3396,7 +3400,6 @@ body.sillycode-theme[data-sillycode-theme="light"] {
     --sillycode-amber: #bf8803;
     --sillycode-red: #c72e2e;
     --sillycode-user-text: #2e7d32;
-    --sillycode-quote: #9a4d22;
     --sillycode-diff: #2ea043;
     --sillycode-diff-bg: #eaf7ec;
     --sillycode-diff-text: #1c4b24;
@@ -3447,7 +3450,6 @@ body.sillycode-theme[data-sillycode-theme="light"] {
     --SmartThemeBodyColor: #1f1f1f;
     --SmartThemeEmColor: #9a9a9a;
     --SmartThemeUnderlineColor: #ff8200;
-    --SmartThemeQuoteColor: #9a9a9a;
     --SmartThemeBlurTintColor: #ffffff;
     --SmartThemeChatTintColor: #f5f6f7;
     --SmartThemeBorderColor: transparent;
@@ -3498,7 +3500,6 @@ body.sillycode-theme[data-sillycode-theme="dark"] {
     --sillycode-amber: #e2c08d;
     --sillycode-red: #f14c4c;
     --sillycode-user-text: #9dbe8a;
-    --sillycode-quote: #8fbc7a;
     --sillycode-diff: #2ea043;
     --sillycode-diff-bg: rgba(46, 160, 67, 0.075);
     --sillycode-diff-text: #e2a887;
@@ -3548,7 +3549,6 @@ body.sillycode-theme[data-sillycode-theme="dark"] {
     --SmartThemeBodyColor: #cccccc;
     --SmartThemeEmColor: #9d9d9d;
     --SmartThemeUnderlineColor: #4fc1ff;
-    --SmartThemeQuoteColor: #ce9178;
     --SmartThemeBlurTintColor: #252526;
     --SmartThemeChatTintColor: #1e1e1e;
     --SmartThemeBorderColor: transparent;
