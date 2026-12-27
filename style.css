@@ -528,10 +528,6 @@ body.sillycode-theme .sillycode-tab-dot {
     background: var(--sillycode-amber);
 }
 
-body.sillycode-theme .sillycode-tab-lore {
-    display: none;
-}
-
 body.sillycode-theme .sillycode-tab-tools {
     display: flex;
     flex: 0 0 auto;
@@ -597,10 +593,6 @@ body.sillycode-theme .sillycode-ficon.folder {
 
     body.sillycode-theme .sillycode-tab-main {
         padding: 0 5px 0 12px;
-    }
-
-    body.sillycode-theme .sillycode-tab-lore {
-        display: flex;
     }
 
     body.sillycode-theme .sillycode-tab-chat {
