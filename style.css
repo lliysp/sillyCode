@@ -3774,3 +3774,36 @@ body.sillycode-theme.sillycode-more-open::after {
         max-height: calc(100dvh - var(--sillycode-titlebar-h) - var(--sillycode-status-h) - var(--sillycode-safe-bottom)) !important;
     }
 }
+
+/* ------------------------------------------------------------------ */
+/* v0.9.5 — input resize grip, message actions, terminal more menu    */
+/* ------------------------------------------------------------------ */
+
+/* The browser's resize grip on the chat textarea was visible as two tiny
+   diagonal strokes inside the composer; the terminal auto-sizes by itself. */
+body.sillycode-theme #send_textarea {
+    resize: none !important;
+}
+
+/*
+ * SillyTavern's "Expand Message Actions" preference turns every per-message
+ * action icon into a permanently open row and disables its own outside-click
+ * collapse. SillyCode keeps the row behind the native ellipsis button instead:
+ * the ellipsis always stays visible; clicking it or the blank area toggles the
+ * row. The extra class is managed in index.js (the native click handler runs
+ * after it and is no longer used for this control).
+ */
+body.sillycode-theme #chat .mes .mes_buttons .extraMesButtons:not(.sillycode-actions-open) {
+    display: none !important;
+}
+
+body.sillycode-theme #chat .mes .mes_buttons .extraMesButtons.sillycode-actions-open {
+    display: flex !important;
+    flex-wrap: wrap;
+    max-width: 100%;
+    overflow-x: visible;
+}
+
+body.sillycode-theme #chat .mes .mes_buttons .extraMesButtonsHint {
+    display: inline-block !important;
+}

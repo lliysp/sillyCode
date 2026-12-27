@@ -1,5 +1,5 @@
 /**
- * SillyCode v0.9.4.
+ * SillyCode v0.9.5.
  * Mobile-first editor shell for SillyTavern 1.20.x.
  *
  * The theme never rewrites message data. It reads the public context API,
@@ -13,7 +13,7 @@ const COLOR_THEMES = ['light', 'dark'];
 const DEFAULT_COLOR_THEME = 'light';
 const VERSION_BRAND = 'SillyCode';
 const HOME_BRAND = 'sillyCode';
-const APP_VERSION = '0.9.4';
+const APP_VERSION = '0.9.5';
 const LOGO_PATH = 'M23.15 2.587L18.21.21a1.494 1.494 0 0 0-1.705.29l-9.46 8.63-4.12-3.128a.999.999 0 0 0-1.276.057L.327 7.261A1 1 0 0 0 .326 8.74L3.899 12 .326 15.26a1 1 0 0 0 .001 1.479L1.65 17.94a.999.999 0 0 0 1.276.057l4.12-3.128 9.46 8.63a1.492 1.492 0 0 0 1.704.29l4.942-2.377A1.5 1.5 0 0 0 24 20.06V3.939a1.5 1.5 0 0 0-.85-1.352zm-5.146 14.861L10.826 12l7.178-5.448v10.896z';
 
 const NATIVE_DRAWERS = {
@@ -271,6 +271,7 @@ function createUi() {
         qpItems: [],
         activeMenu: null,
         moreMenuOpen: false,
+        moreMenuAnchor: null,
         pointerDownOpenDrawers: null,
         pointerSnapshotTimer: 0,
         statusViewOpen: false,
@@ -523,9 +524,10 @@ function buildTitlebar(ctx, els) {
     els.actionExplorer = action('fa-folder-tree', tr(ctx, 'Toggle Explorer'), 'sillycode-explorer-button', () => toggleExplorer());
     els.actionMore = action('fa-ellipsis', tr(ctx, 'More'), 'sillycode-more-button', event => {
         event.stopPropagation();
-        toggleMoreMenu();
+        toggleMoreMenu(els.actionMore);
     });
     els.actionMore.setAttribute('aria-haspopup', 'menu');
+    els.actionMore.setAttribute('aria-expanded', 'false');
     els.actionExplorer.setAttribute('aria-expanded', 'false');
     titlebar.append(els.tbActions);
 
@@ -795,10 +797,11 @@ function buildTerminal(ctx, els) {
     els.panelMore.title = tr(ctx, 'More');
     els.panelMore.setAttribute('aria-label', tr(ctx, 'More'));
     els.panelMore.setAttribute('aria-haspopup', 'menu');
+    els.panelMore.setAttribute('aria-expanded', 'false');
     els.panelMore.append(createIcon('fa-ellipsis'));
     els.panelMore.addEventListener('click', event => {
         event.stopPropagation();
-        toggleMoreMenu();
+        toggleMoreMenu(els.panelMore);
     });
     tools.append(els.panelMore);
     head.append(tabs, tools);
@@ -1677,7 +1680,34 @@ function toggleTerminal() {
     scheduleMinimapRender(true);
 }
 
-function toggleMoreMenu() {
+function resetMoreMenuPosition() {
+    const menu = ui?.els.moreMenu;
+    if (!menu) return;
+    menu.style.removeProperty('top');
+    menu.style.removeProperty('right');
+    menu.style.removeProperty('bottom');
+    menu.style.removeProperty('max-height');
+}
+
+function positionMoreMenu() {
+    if (!ui) return;
+    const menu = ui.els.moreMenu;
+    const anchor = ui.moreMenuAnchor;
+    resetMoreMenuPosition();
+    if (!(anchor instanceof HTMLElement) || !anchor.isConnected) return;
+    if (anchor !== ui.els.panelMore) return;
+    const rect = anchor.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return;
+    const titleHeight = parseFloat(getComputedStyle(document.body).getPropertyValue('--sillycode-titlebar-h')) || 0;
+    const defaultMaxHeight = parseFloat(getComputedStyle(menu).maxHeight) || window.innerHeight;
+    const availableHeight = Math.max(160, rect.top - titleHeight - 18);
+    menu.style.top = 'auto';
+    menu.style.bottom = `${Math.max(8, window.innerHeight - rect.top + 6)}px`;
+    menu.style.right = `${Math.max(8, window.innerWidth - rect.right)}px`;
+    menu.style.maxHeight = `${Math.min(defaultMaxHeight, availableHeight)}px`;
+}
+
+function toggleMoreMenu(anchor = null) {
     if (!ui) return;
     closeTopMenu();
     if (!ui.moreMenuOpen) {
@@ -1692,16 +1722,24 @@ function toggleMoreMenu() {
         }
     }
     ui.moreMenuOpen = !ui.moreMenuOpen;
+    ui.moreMenuAnchor = ui.moreMenuOpen && anchor instanceof HTMLElement ? anchor : null;
     setHidden(ui.els.moreMenu, !ui.moreMenuOpen);
-    setAttr(ui.els.actionMore, 'aria-expanded', String(ui.moreMenuOpen));
+    const expanded = String(ui.moreMenuOpen);
+    setAttr(ui.els.actionMore, 'aria-expanded', expanded);
+    setAttr(ui.els.panelMore, 'aria-expanded', expanded);
     document.body.classList.toggle('sillycode-more-open', ui.moreMenuOpen);
+    if (ui.moreMenuOpen) positionMoreMenu();
+    else resetMoreMenuPosition();
 }
 
 function closeMoreMenu() {
     if (!ui) return;
     ui.moreMenuOpen = false;
+    ui.moreMenuAnchor = null;
     setHidden(ui.els.moreMenu, true);
+    resetMoreMenuPosition();
     setAttr(ui.els.actionMore, 'aria-expanded', 'false');
+    setAttr(ui.els.panelMore, 'aria-expanded', 'false');
     document.body.classList.remove('sillycode-more-open');
 }
 
@@ -2950,8 +2988,37 @@ function handleResize() {
         updateExplorerAria();
         updateTerminalAria();
         sync();
+        if (ui.moreMenuOpen) positionMoreMenu();
         scheduleMinimapRender(true);
     });
+}
+
+function closeOpenMessageActions() {
+    for (const buttons of document.querySelectorAll('#chat .extraMesButtons.sillycode-actions-open')) {
+        buttons.classList.remove('sillycode-actions-open');
+        const hint = buttons.parentElement?.querySelector('.extraMesButtonsHint');
+        if (hint instanceof HTMLElement) hint.setAttribute('aria-expanded', 'false');
+    }
+}
+
+function handleMessageActionsClick(event) {
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    const hint = target.closest('#chat .extraMesButtonsHint');
+    if (hint) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        const buttons = hint.parentElement?.querySelector(':scope > .extraMesButtons');
+        if (!(buttons instanceof HTMLElement)) return;
+        const isOpen = buttons.classList.contains('sillycode-actions-open');
+        closeOpenMessageActions();
+        if (!isOpen) {
+            buttons.classList.add('sillycode-actions-open');
+            hint.setAttribute('aria-expanded', 'true');
+        }
+        return;
+    }
+    if (!target.closest('#chat .extraMesButtons, #chat .extraMesButtonsHint')) closeOpenMessageActions();
 }
 
 function handleDocumentClick(event) {
@@ -3133,6 +3200,9 @@ function bindDom(ctx) {
     document.addEventListener('click', onClick);
     ui.domListeners.push([document, 'click', onClick]);
 
+    document.addEventListener('click', handleMessageActionsClick, true);
+    ui.domListeners.push([document, 'click', handleMessageActionsClick, true]);
+
     const onKeydown = event => handleDocumentKeydown(event);
     document.addEventListener('keydown', onKeydown);
     ui.domListeners.push([document, 'keydown', onKeydown]);
@@ -3172,6 +3242,7 @@ function dispose() {
     if (!ui) return;
     const current = ui;
     ui = null;
+    closeOpenMessageActions();
 
     if (current.rafId) cancelAnimationFrame(current.rafId);
     if (current.tokenTimer) clearTimeout(current.tokenTimer);

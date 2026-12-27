@@ -15,7 +15,9 @@
 - 最新一条 AI 回复只在名字 / 时间 / 操作图标那一行标浅绿；正文不染色。
 - 版本切换使用源码注释风格的 `<!-- n：SillyCode -->` 行和 `<` / `>` 按钮；原生 `2/3 >` 翻页 / reroll 控件隐藏，切换仍走原生 swipe。
 - 长文件名标签自动截断为省略号，关闭 `×` 固定在标签框内；手机端同时保留顶栏 `+` / `…` 按钮。
+- 消息操作图标默认折在原生 `…` 按钮后；点开后可再点 `…` 或点空白处收起，不受 SillyTavern「自动展开消息操作菜单」设置影响。
 - 输入区的输入框、提示符、发送按钮与终端共用同一套底色和主题强调色；手机端原生抽屉底部停在状态栏上方，不会被蓝条盖住。
+- 输入框右下角的拖拽斜纹已移除；终端 `…` 与标题栏 `…` 是同一份菜单，但分别贴着各自的触发按钮弹出。
 - 原生抽屉打开时，点 `…` 会先收起当前抽屉而不是弹出菜单；菜单点空白处或再点一次 `…` 即可收起。
 - 思考过程显示为 C 风格块注释（`/* reasoning · … */`），不是气泡或灰色卡片。
 
@@ -68,7 +70,7 @@ git clone https://github.com/lliysp/sillyCode.git SillyCode
 - 首页：[Light+ 桌面](docs/preview-home-light.png) · [Dark+ 桌面](docs/preview-home-dark.png) · [Light+ 手机](docs/preview-home-mobile.png) · [空态](docs/preview-home-empty.png)
 - 聊天：[Light+ 桌面](docs/preview-desktop-light.png) · [Dark+ 桌面](docs/preview-desktop-dark.png) · [Light+ 手机](docs/preview-mobile-light.png) · [Dark+ 手机](docs/preview-mobile-dark.png)
 - 原生面板：[预设面板 Light+](docs/preview-presets-light.png) · [提示词列表 Light+](docs/preview-presets-prompts-light.png) · [手机角色面板](docs/preview-mobile-character-drawer.png)
-- 其它：[主题选择](docs/preview-quickpick.png) · [手机资源管理器](docs/preview-mobile-explorer.png) · [手机更多菜单](docs/preview-mobile-menu.png) · [长文件名标签 · 桌面](docs/preview-long-tab-light.png) · [长文件名标签 · 手机](docs/preview-long-tab-mobile.png)
+- 其它：[主题选择](docs/preview-quickpick.png) · [手机资源管理器](docs/preview-mobile-explorer.png) · [手机更多菜单](docs/preview-mobile-menu.png) · [手机消息操作](docs/preview-mobile-message-actions.png) · [长文件名标签 · 桌面](docs/preview-long-tab-light.png) · [长文件名标签 · 手机](docs/preview-long-tab-mobile.png)
 
 ![Light+ 桌面聊天](docs/preview-desktop-light.png)
 
