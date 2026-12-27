@@ -1,5 +1,5 @@
 /**
- * SillyCode v0.9.7.
+ * SillyCode v0.9.8.
  * Mobile-first editor shell for SillyTavern 1.20.x.
  *
  * The theme never rewrites message data. It reads the public context API,
@@ -13,7 +13,7 @@ const COLOR_THEMES = ['light', 'dark'];
 const DEFAULT_COLOR_THEME = 'light';
 const VERSION_BRAND = 'SillyCode';
 const HOME_BRAND = 'sillyCode';
-const APP_VERSION = '0.9.7';
+const APP_VERSION = '0.9.8';
 const LOGO_PATH = 'M23.15 2.587L18.21.21a1.494 1.494 0 0 0-1.705.29l-9.46 8.63-4.12-3.128a.999.999 0 0 0-1.276.057L.327 7.261A1 1 0 0 0 .326 8.74L3.899 12 .326 15.26a1 1 0 0 0 .001 1.479L1.65 17.94a.999.999 0 0 0 1.276.057l4.12-3.128 9.46 8.63a1.492 1.492 0 0 0 1.704.29l4.942-2.377A1.5 1.5 0 0 0 24 20.06V3.939a1.5 1.5 0 0 0-.85-1.352zm-5.146 14.861L10.826 12l7.178-5.448v10.896z';
 
 const NATIVE_DRAWERS = {
@@ -131,12 +131,24 @@ function getPresetNames(ctx) {
 function getCurrentLoreName(ctx) {
     try {
         const names = ctx.getWorldInfoNames?.() ?? [];
-        const bound = ctx.chatMetadata?.world_info;
-        if (typeof bound === 'string' && bound.trim() && (!names.length || names.includes(bound.trim()))) return bound.trim();
-        const selected = document.querySelector('#world_info option:checked')?.textContent?.trim();
-        if (selected && (!names.length || names.includes(selected))) return selected;
-        const edited = document.querySelector('#world_editor_select option:checked')?.textContent?.trim();
-        if (edited && names.includes(edited)) return edited;
+        const validName = value => {
+            const name = typeof value === 'string' ? value.trim() : '';
+            return name && (!names.length || names.includes(name)) ? name : '';
+        };
+        const chatBound = validName(ctx.chatMetadata?.world_info);
+        if (chatBound) return chatBound;
+        // A character's primary lorebook lives on the character card, not in
+        // chat metadata or the global World Info selector.
+        const characterId = ctx.characterId;
+        const character = characterId !== null && characterId !== undefined && characterId !== ''
+            ? ctx.characters?.[Number(characterId)]
+            : null;
+        const characterBound = validName(character?.data?.extensions?.world);
+        if (characterBound) return characterBound;
+        const selected = validName(document.querySelector('#world_info option:checked')?.textContent);
+        if (selected) return selected;
+        const edited = validName(document.querySelector('#world_editor_select option:checked')?.textContent);
+        if (edited) return edited;
         if (names.length) return names[0];
     } catch {
         // No lore selected.
