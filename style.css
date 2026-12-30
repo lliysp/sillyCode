@@ -1,5 +1,5 @@
 /*
- * SillyCode v0.9.11 — borderless VS Code shell.
+ * SillyCode v0.9.12 — borderless VS Code shell.
  * Every rule is scoped to body.sillycode-theme, added only while the
  * extension is active. The shell keeps VS Code blue / warm paper (Light+)
  * and VS Code dark (Dark+); native SillyTavern drawers and popups in Light+
@@ -788,7 +788,7 @@ body.sillycode-theme #chat .mes_block .ch_name {
     margin: 0;
     color: var(--sillycode-faint);
     font-family: var(--sillycode-mono);
-    font-size: max(10.5px, calc(var(--sillycode-body-font-size) * 0.7));
+    font-size: calc(var(--sillycode-body-font-size) * 0.75);
     font-weight: 400;
     line-height: max(18px, calc(var(--sillycode-body-font-size) * 1.25));
 }
@@ -812,7 +812,7 @@ body.sillycode-theme #chat .mes[is_user="true"] .ch_name .name_text {
 body.sillycode-theme #chat .ch_name .timestamp {
     overflow: hidden;
     color: var(--sillycode-meta);
-    font-size: max(9.5px, calc(var(--sillycode-body-font-size) * 0.633));
+    font-size: calc(var(--sillycode-body-font-size) * 0.6786);
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -993,7 +993,7 @@ body.sillycode-theme .sillycode-version-comment {
     padding: 0 var(--mes-right-spacing) 0 32px;
     color: var(--sillycode-green);
     font-family: var(--sillycode-mono);
-    font-size: max(11.5px, calc(var(--sillycode-body-font-size) * 0.8));
+    font-size: calc(var(--sillycode-body-font-size) * 0.8214);
     font-weight: 400;
     line-height: 1.65;
     letter-spacing: 0.005em;
