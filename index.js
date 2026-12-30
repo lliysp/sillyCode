@@ -1,5 +1,5 @@
 /**
- * SillyCode v0.9.10.
+ * SillyCode v0.9.11.
  * Mobile-first editor shell for SillyTavern 1.20.x.
  *
  * The theme never rewrites message data. It reads the public context API,
@@ -9,11 +9,16 @@
 
 const THEME_CLASS = 'sillycode-theme';
 const COLOR_STORAGE_KEY = 'sillycode.colorTheme';
+const FONT_SIZE_STORAGE_KEY = 'sillycode.fontSize';
 const COLOR_THEMES = ['light', 'dark'];
 const DEFAULT_COLOR_THEME = 'light';
+const FONT_SIZE_MIN = 12;
+const FONT_SIZE_MAX = 24;
+const FONT_SIZE_DEFAULT_MOBILE = 14;
+const FONT_SIZE_DEFAULT_DESKTOP = 15;
 const VERSION_BRAND = 'SillyCode';
 const HOME_BRAND = 'sillyCode';
-const APP_VERSION = '0.9.10';
+const APP_VERSION = '0.9.11';
 const LOGO_PATH = 'M23.15 2.587L18.21.21a1.494 1.494 0 0 0-1.705.29l-9.46 8.63-4.12-3.128a.999.999 0 0 0-1.276.057L.327 7.261A1 1 0 0 0 .326 8.74L3.899 12 .326 15.26a1 1 0 0 0 .001 1.479L1.65 17.94a.999.999 0 0 0 1.276.057l4.12-3.128 9.46 8.63a1.492 1.492 0 0 0 1.704.29l4.942-2.377A1.5 1.5 0 0 0 24 20.06V3.939a1.5 1.5 0 0 0-.85-1.352zm-5.146 14.861L10.826 12l7.178-5.448v10.896z';
 
 const NATIVE_DRAWERS = {
@@ -200,6 +205,31 @@ function loadStoredColorTheme() {
     return DEFAULT_COLOR_THEME;
 }
 
+function normalizeBodyFontSize(value) {
+    if (value === null || value === undefined || value === '') return null;
+    const size = Number(value);
+    if (!Number.isFinite(size)) return null;
+    return Math.min(FONT_SIZE_MAX, Math.max(FONT_SIZE_MIN, Math.round(size)));
+}
+
+function loadStoredBodyFontSize() {
+    try {
+        const stored = localStorage.getItem(FONT_SIZE_STORAGE_KEY);
+        return stored === null ? null : normalizeBodyFontSize(stored);
+    } catch {
+        // localStorage can be unavailable in privacy modes.
+        return null;
+    }
+}
+
+function defaultBodyFontSize() {
+    return isMobileLayout() ? FONT_SIZE_DEFAULT_MOBILE : FONT_SIZE_DEFAULT_DESKTOP;
+}
+
+function effectiveBodyFontSize() {
+    return ui?.bodyFontSize ?? defaultBodyFontSize();
+}
+
 function findLatestAssistant() {
     const chat = document.querySelector('#chat');
     if (!chat) return null;
@@ -282,6 +312,8 @@ function createUi() {
         quickPickOpen: false,
         quickPickIndex: 0,
         qpItems: [],
+        bodyFontSize: null,
+        fontSizeOpen: false,
         activeMenu: null,
         moreMenuOpen: false,
         moreMenuAnchor: null,
@@ -333,6 +365,26 @@ function applyColorTheme(theme, { persist = true } = {}) {
 
     if (ui.statusViewOpen) renderStatusView();
     scheduleMinimapRender(true);
+}
+
+function applyBodyFontSize(size, { persist = true } = {}) {
+    if (!ui) return;
+    const normalized = normalizeBodyFontSize(size);
+    ui.bodyFontSize = normalized;
+    if (normalized === null) {
+        document.body.style.removeProperty('--sillycode-body-font-size');
+    } else {
+        document.body.style.setProperty('--sillycode-body-font-size', `${normalized}px`);
+    }
+    if (persist) {
+        try {
+            if (normalized === null) localStorage.removeItem(FONT_SIZE_STORAGE_KEY);
+            else localStorage.setItem(FONT_SIZE_STORAGE_KEY, String(normalized));
+        } catch {
+            // The choice still applies for this page view.
+        }
+    }
+    updateFontSizePicker();
 }
 
 /*
@@ -428,6 +480,7 @@ function openThemeQuickPick() {
     const ctx = getCtx();
     closeTopMenu();
     closeMoreMenu();
+    if (ui.fontSizeOpen) closeFontSizePicker();
     setHidden(ui.els.quickPick, false);
     ui.quickPickOpen = true;
     document.body.classList.add('sillycode-quickpick-open');
@@ -451,6 +504,61 @@ function closeThemeQuickPick() {
     if (hadFocus) {
         try {
             ui.els.themeButton.focus({ preventScroll: true });
+        } catch {
+            // Focus is best-effort.
+        }
+    }
+}
+
+function updateFontSizePicker() {
+    if (!ui) return;
+    const size = effectiveBodyFontSize();
+    const custom = ui.bodyFontSize !== null;
+    const ctx = getCtx();
+    if (ui.els.fontSizeRange) {
+        ui.els.fontSizeRange.value = String(size);
+        ui.els.fontSizeRange.setAttribute('aria-valuetext', `${size}px`);
+    }
+    setText(ui.els.fontSizeValue, String(size));
+    setText(ui.els.fontSizeButtonValue, String(size));
+    if (ui.els.fontSizeDec) ui.els.fontSizeDec.disabled = size <= FONT_SIZE_MIN;
+    if (ui.els.fontSizeInc) ui.els.fontSizeInc.disabled = size >= FONT_SIZE_MAX;
+    if (ui.els.fontSizeReset) {
+        ui.els.fontSizeReset.disabled = !custom;
+        ui.els.fontSizeReset.title = custom ? tr(ctx, 'Restore default text size') : '';
+    }
+    if (ui.els.fontSizeButton) {
+        const label = tr(ctx, 'Text Size');
+        ui.els.fontSizeButton.title = `${label} · ${size}px`;
+        ui.els.fontSizeButton.setAttribute('aria-label', `${label}: ${size}px`);
+    }
+}
+
+function openFontSizePicker() {
+    if (!ui) return;
+    closeTopMenu();
+    closeMoreMenu();
+    if (ui.quickPickOpen) closeThemeQuickPick();
+    setHidden(ui.els.fontSize, false);
+    ui.fontSizeOpen = true;
+    document.body.classList.add('sillycode-fontsize-open');
+    updateFontSizePicker();
+    try {
+        ui.els.fontSizeRange.focus({ preventScroll: true });
+    } catch {
+        // Focus is best-effort.
+    }
+}
+
+function closeFontSizePicker() {
+    if (!ui || !ui.fontSizeOpen) return;
+    const hadFocus = ui.els.fontSize.contains(document.activeElement);
+    ui.fontSizeOpen = false;
+    setHidden(ui.els.fontSize, true);
+    document.body.classList.remove('sillycode-fontsize-open');
+    if (hadFocus) {
+        try {
+            ui.els.fontSizeButton.focus({ preventScroll: true });
         } catch {
             // Focus is best-effort.
         }
@@ -878,6 +986,16 @@ function buildStatusbar(ctx, els) {
         if (ui?.terminalCollapsed) toggleTerminal();
     });
 
+    const fontSizeButton = createEl('button', 'sillycode-status-item sillycode-fontsize-button');
+    fontSizeButton.type = 'button';
+    fontSizeButton.id = 'sillycode-fontsize-button';
+    fontSizeButton.setAttribute('aria-haspopup', 'dialog');
+    fontSizeButton.append(createEl('span', 'sillycode-fontsize-button-glyph', 'Aa'));
+    els.fontSizeButtonValue = createEl('span', 'sillycode-fontsize-button-value', '14');
+    fontSizeButton.append(els.fontSizeButtonValue);
+    fontSizeButton.addEventListener('click', () => openFontSizePicker());
+    els.fontSizeButton = fontSizeButton;
+
     const themeButton = createEl('button', 'sillycode-status-item sillycode-theme-button');
     themeButton.type = 'button';
     themeButton.id = 'sillycode-theme-button';
@@ -896,7 +1014,7 @@ function buildStatusbar(ctx, els) {
     els.tokens.title = tr(ctx, 'Chat history tokens');
 
     left.append(branch, preset, els.problemsStatus);
-    right.append(els.themeButton, els.ln, els.col, els.lang, els.tokens);
+    right.append(els.fontSizeButton, els.themeButton, els.ln, els.col, els.lang, els.tokens);
     statusbar.append(left, right);
     els.statusbar = statusbar;
 }
@@ -968,6 +1086,7 @@ function buildMoreMenu(ctx, els) {
     const items = [
         ...Object.entries(NATIVE_DRAWERS).map(([key, entry]) => ({ key, icon: entry.icon, label: entry.label })),
         { key: 'theme-picker', icon: 'fa-circle-half-stroke', label: 'Color Theme…' },
+        { key: 'fontsize-picker', icon: 'fa-text-height', label: 'Text Size…' },
     ];
     for (const item of items) {
         const button = createEl('button', 'sillycode-menuitem');
@@ -984,6 +1103,10 @@ function buildMoreMenu(ctx, els) {
         closeMoreMenu();
         if (key === 'theme-picker') {
             openThemeQuickPick();
+            return;
+        }
+        if (key === 'fontsize-picker') {
+            openFontSizePicker();
             return;
         }
         openNativeDrawer(key);
@@ -1069,6 +1192,74 @@ function buildOverlays(ctx, els) {
     els.quickPick = quickPick;
     els.qpPanel = qpPanel;
 
+    // Text size overlay.
+    const fontSize = createEl('div', 'sillycode-quickpick sillycode-fontsize');
+    fontSize.id = 'sillycode-fontsize';
+    fontSize.hidden = true;
+    const fsBackdrop = createEl('div', 'sillycode-overlay-backdrop');
+    fsBackdrop.dataset.overlayClose = 'fontsize';
+    const fsPanel = createEl('div', 'sillycode-fontsize-panel');
+    fsPanel.setAttribute('role', 'dialog');
+    fsPanel.setAttribute('aria-modal', 'true');
+    const fsHead = createEl('div', 'sillycode-fontsize-head');
+    const fsTitle = createEl('span', 'sillycode-fontsize-title', tr(ctx, 'Text Size'));
+    fsTitle.id = 'sillycode-fontsize-title';
+    fsPanel.setAttribute('aria-labelledby', fsTitle.id);
+    const fsClose = createEl('button', 'sillycode-fontsize-close', '×');
+    fsClose.type = 'button';
+    fsClose.title = tr(ctx, 'Close');
+    fsClose.setAttribute('aria-label', tr(ctx, 'Close'));
+    fsClose.addEventListener('click', () => closeFontSizePicker());
+    fsHead.append(fsTitle, fsClose);
+
+    const fsPreview = createEl('div', 'sillycode-fontsize-preview');
+    fsPreview.append(
+        createEl('span', 'sillycode-fontsize-preview-label', tr(ctx, 'Preview')),
+        createEl('span', 'sillycode-fontsize-preview-text', tr(ctx, 'Text preview sample')),
+    );
+
+    const fsReadout = createEl('div', 'sillycode-fontsize-readout');
+    fsReadout.append(createEl('span', 'sillycode-fontsize-caption', tr(ctx, 'Chat text size')));
+    const fsValueWrap = createEl('span', 'sillycode-fontsize-readout-value');
+    els.fontSizeValue = createEl('span', 'sillycode-fontsize-value', '14');
+    els.fontSizeValue.setAttribute('aria-live', 'polite');
+    fsValueWrap.append(els.fontSizeValue, createEl('span', 'sillycode-fontsize-unit', 'px'));
+    fsReadout.append(fsValueWrap);
+
+    const fsSlider = createEl('div', 'sillycode-fontsize-slider');
+    els.fontSizeDec = createEl('button', 'sillycode-fontsize-step', 'A−');
+    els.fontSizeDec.type = 'button';
+    els.fontSizeDec.title = tr(ctx, 'Decrease text size');
+    els.fontSizeDec.setAttribute('aria-label', tr(ctx, 'Decrease text size'));
+    els.fontSizeInc = createEl('button', 'sillycode-fontsize-step', 'A+');
+    els.fontSizeInc.type = 'button';
+    els.fontSizeInc.title = tr(ctx, 'Increase text size');
+    els.fontSizeInc.setAttribute('aria-label', tr(ctx, 'Increase text size'));
+    els.fontSizeRange = createEl('input', 'sillycode-fontsize-range');
+    els.fontSizeRange.type = 'range';
+    els.fontSizeRange.id = 'sillycode-fontsize-range';
+    els.fontSizeRange.min = String(FONT_SIZE_MIN);
+    els.fontSizeRange.max = String(FONT_SIZE_MAX);
+    els.fontSizeRange.step = '1';
+    els.fontSizeRange.setAttribute('aria-label', tr(ctx, 'Chat text size'));
+    els.fontSizeDec.addEventListener('click', () => applyBodyFontSize(effectiveBodyFontSize() - 1));
+    els.fontSizeInc.addEventListener('click', () => applyBodyFontSize(effectiveBodyFontSize() + 1));
+    els.fontSizeRange.addEventListener('input', () => applyBodyFontSize(Number(els.fontSizeRange.value)));
+    fsSlider.append(els.fontSizeDec, els.fontSizeRange, els.fontSizeInc);
+
+    const fsFoot = createEl('div', 'sillycode-fontsize-foot');
+    els.fontSizeReset = createEl('button', 'sillycode-fontsize-reset', tr(ctx, 'Restore default text size'));
+    els.fontSizeReset.type = 'button';
+    els.fontSizeReset.addEventListener('click', () => applyBodyFontSize(null));
+    const fsDone = createEl('button', 'sillycode-fontsize-done', tr(ctx, 'Done'));
+    fsDone.type = 'button';
+    fsDone.addEventListener('click', () => closeFontSizePicker());
+    fsFoot.append(els.fontSizeReset, fsDone);
+
+    fsPanel.append(fsHead, fsPreview, fsReadout, fsSlider, fsFoot);
+    fontSize.append(fsBackdrop, fsPanel);
+    els.fontSize = fontSize;
+
     // 状态.json overlay.
     const statusView = createEl('div', 'sillycode-statusview');
     statusView.id = 'sillycode-statusview';
@@ -1133,7 +1324,7 @@ function buildDom() {
     buildTopMenuPopover(ctx, els);
     buildOverlays(ctx, els);
 
-    document.body.append(els.explorerBackdrop, els.explorer, els.activity, els.statusbar, els.moreMenu, els.topMenu, els.quickPick, els.statusView);
+    document.body.append(els.explorerBackdrop, els.explorer, els.activity, els.statusbar, els.moreMenu, els.topMenu, els.quickPick, els.fontSize, els.statusView);
     return els;
 }
 
@@ -1812,6 +2003,7 @@ function menuItems(ctx) {
             { label: 'Toggle Explorer', command: 'toggle-explorer' },
             { label: 'Toggle terminal', command: 'toggle-terminal' },
             { label: 'Color Theme…', command: 'theme-picker' },
+            { label: 'Text Size…', command: 'fontsize-picker' },
             { label: 'Toggle fullscreen', command: 'toggle-fullscreen' },
         ],
         go: [
@@ -1915,6 +2107,9 @@ async function runCommand(command, arg) {
                 break;
             case 'theme-picker':
                 openThemeQuickPick();
+                break;
+            case 'fontsize-picker':
+                openFontSizePicker();
                 break;
             case 'toggle-fullscreen':
                 if (document.fullscreenElement) await document.exitFullscreen();
@@ -3016,6 +3211,7 @@ function handleResize() {
         updateExplorerAria();
         updateTerminalAria();
         sync();
+        updateFontSizePicker();
         if (ui.moreMenuOpen) positionMoreMenu();
         scheduleMinimapRender(true);
     });
@@ -3062,6 +3258,9 @@ function handleDocumentClick(event) {
     if (ui.quickPickOpen && !target.closest('.sillycode-quickpick-panel')) {
         if (target.closest('[data-overlay-close="quickpick"]') || target.id === 'sillycode-quickpick') closeThemeQuickPick();
     }
+    if (ui.fontSizeOpen && !target.closest('.sillycode-fontsize-panel')) {
+        if (target.closest('[data-overlay-close="fontsize"]') || target.id === 'sillycode-fontsize') closeFontSizePicker();
+    }
     if (ui.statusViewOpen && !target.closest('.sillycode-statusview-panel')) {
         if (target.closest('[data-overlay-close="statusview"]') || target.id === 'sillycode-statusview') closeStatusView();
     }
@@ -3075,6 +3274,12 @@ function handleDocumentKeydown(event) {
     const key = event.key.toLowerCase();
     const modifier = event.ctrlKey || event.metaKey;
     if (event.key === 'Escape') closeRecentActions();
+
+    if (ui.fontSizeOpen && event.key === 'Escape') {
+        event.preventDefault();
+        closeFontSizePicker();
+        return;
+    }
 
     if (ui.quickPickOpen) {
         if (event.key === 'Escape') {
@@ -3255,6 +3460,8 @@ function mount() {
     document.body.classList.add(THEME_CLASS);
     ui.colorTheme = loadStoredColorTheme();
     applyColorTheme(ui.colorTheme, { persist: false });
+    ui.bodyFontSize = loadStoredBodyFontSize();
+    applyBodyFontSize(ui.bodyFontSize, { persist: false });
 
     bindEvents(ctx);
     bindDom(ctx);
@@ -3311,6 +3518,7 @@ function dispose() {
     current.els.moreMenu?.remove();
     current.els.topMenu?.remove();
     current.els.quickPick?.remove();
+    current.els.fontSize?.remove();
     current.els.statusView?.remove();
 
     for (const cls of [
@@ -3319,6 +3527,7 @@ function dispose() {
         'sillycode-explorer-collapsed',
         'sillycode-terminal-collapsed',
         'sillycode-quickpick-open',
+        'sillycode-fontsize-open',
         'sillycode-more-open',
         'sillycode-statusview-open',
         'sillycode-welcome',
@@ -3330,6 +3539,7 @@ function dispose() {
     if (document.body.style.removeProperty) {
         document.body.style.removeProperty('--sillycode-level');
         document.body.style.removeProperty('--sillycode-user-body-color');
+        document.body.style.removeProperty('--sillycode-body-font-size');
     }
 }
 

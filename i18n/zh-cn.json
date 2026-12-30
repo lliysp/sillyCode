@@ -97,5 +97,14 @@
     "Home characters": "角色",
     "Home extensions": "扩展",
     "Recent chats settings": "最近聊天设置",
-    "Presets": "预设"
+    "Presets": "预设",
+    "Text Size": "文字大小",
+    "Text Size…": "文字大小…",
+    "Preview": "预览",
+    "Text preview sample": "夜色落在书页上，像一行刚写下的注释。",
+    "Chat text size": "聊天字号",
+    "Decrease text size": "减小字号",
+    "Increase text size": "增大字号",
+    "Restore default text size": "恢复默认字号",
+    "Done": "完成"
 }
